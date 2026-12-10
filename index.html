@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KPS ERP — Fleet &amp; Driver Operations Suite</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -65,7 +66,7 @@
         <div class="leading-tight">
           <div class="text-sm font-extrabold tracking-tight flex items-center gap-2">
             <span>KPS LOGISTICS ERP</span>
-            <span class="hidden sm:inline-block text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.4 LIVE</span>
+            <span id="cloudSyncBadge" class="hidden sm:inline-block text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.4 SYNCING</span>
           </div>
           <div class="text-[11px] text-slate-400 hidden md:block">Driver Master &bull; Vehicle Duty Control &bull; Auto Attendance &amp; Ledger</div>
         </div>
@@ -160,7 +161,7 @@
           </div>
           <div class="flex justify-between text-slate-400">
             <span>Persistence</span>
-            <span class="text-emerald-400 font-semibold">LocalStorage</span>
+            <span id="sidebarStorageLabel" class="text-emerald-400 font-semibold">Supabase + Local</span>
           </div>
         </div>
       </div>
@@ -752,6 +753,13 @@
     (function () {
       'use strict';
 
+      const SUPABASE_CONFIG = {
+        url: 'https://asijmwqmzlfgvcbvtxgz.supabase.co',
+        key: 'PASTE_YOUR_FULL_SUPABASE_PUBLISHABLE_OR_ANON_KEY_HERE',
+        table: 'items',
+        recordKey: 'kps_erp_main_state'
+      };
+
       const STORAGE_KEYS = {
         drivers: 'kps_logistics_drivers_fresh_v1',
         duties: 'kps_logistics_duties_fresh_v1',
@@ -771,6 +779,11 @@
       let selectedDate = new Date().toISOString().slice(0, 10);
       let pendingConfirmCallback = null;
       let toastTimer = null;
+      let supabaseClient = null;
+      let cloudRowId = null;
+      let hasPayloadColumn = false;
+      let isApplyingCloudUpdate = false;
+      let cloudSyncTimer = null;
 
       function cleanVehNo(raw) {
         return String(raw || '').replace(/\s+/g, '').toUpperCase();
@@ -813,6 +826,22 @@
         const digits = String(accNo ?? '').trim();
         if (!digits) return '';
         return '="' + digits.replace(/"/g, '""') + '"';
+      }
+
+      function setCloudBadge(text, mode) {
+        const badge = document.getElementById('cloudSyncBadge');
+        const sidebarLbl = document.getElementById('sidebarStorageLabel');
+        if (badge) {
+          badge.textContent = text;
+          badge.className = mode === 'live'
+            ? 'hidden sm:inline-block text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+            : mode === 'warn'
+              ? 'hidden sm:inline-block text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30'
+              : 'hidden sm:inline-block text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 border border-slate-600';
+        }
+        if (sidebarLbl) {
+          sidebarLbl.textContent = text;
+        }
       }
 
       function showToast(msg) {
@@ -904,68 +933,53 @@
         return found ? found.site : (sites[0] || 'NEELACHAL');
       }
 
-      function loadState() {
-        try {
-          const rawS = localStorage.getItem(STORAGE_KEYS.sites);
-          sites = normalizeSites(rawS ? JSON.parse(rawS) : DEFAULT_SITES);
-        } catch (err) {
-          sites = [...DEFAULT_SITES];
-        }
+      function applyStateObject(data) {
+        if (!data || typeof data !== 'object') return;
+        sites = normalizeSites(data.sites || DEFAULT_SITES);
+        masterVehicles = normalizeVehicles(data.masterVehicles || []);
 
-        try {
-          const rawV = localStorage.getItem(STORAGE_KEYS.vehicles);
-          masterVehicles = rawV ? normalizeVehicles(JSON.parse(rawV)) : [];
-        } catch (err) {
-          masterVehicles = [];
-        }
+        const parsedD = Array.isArray(data.drivers) ? data.drivers : [];
+        drivers = parsedD.map((d, i) => ({
+          id: d.id || ('drv_' + (i + 1)),
+          uniqueId: d.uniqueId || formatKpsId(i + 1),
+          name: String(d.name || '').trim().toUpperCase(),
+          dlNo: String(d.dlNo || '').trim().toUpperCase(),
+          phone: String(d.phone || '').trim(),
+          defaultSite: cleanSiteName(d.defaultSite) || sites[0] || 'NEELACHAL',
+          accountNo: String(d.accountNo || '').trim(),
+          ifscCode: String(d.ifscCode || '').trim().toUpperCase(),
+          accountHolder: String(d.accountHolder || d.name || '').trim().toUpperCase(),
+          advance: Number(d.advance) || 0,
+          penalty: Number(d.penalty) || 0,
+          penaltyReason: String(d.penaltyReason || '').trim()
+        }));
 
-        try {
-          const rawD = localStorage.getItem(STORAGE_KEYS.drivers);
-          const parsedD = rawD ? JSON.parse(rawD) : [];
-          drivers = Array.isArray(parsedD) ? parsedD.map((d, i) => ({
-            id: d.id || ('drv_' + (i + 1)),
-            uniqueId: d.uniqueId || formatKpsId(i + 1),
-            name: String(d.name || '').trim().toUpperCase(),
-            dlNo: String(d.dlNo || '').trim().toUpperCase(),
-            phone: String(d.phone || '').trim(),
-            defaultSite: cleanSiteName(d.defaultSite) || sites[0] || 'NEELACHAL',
-            accountNo: String(d.accountNo || '').trim(),
-            ifscCode: String(d.ifscCode || '').trim().toUpperCase(),
-            accountHolder: String(d.accountHolder || d.name || '').trim().toUpperCase(),
-            advance: Number(d.advance) || 0,
-            penalty: Number(d.penalty) || 0,
-            penaltyReason: String(d.penaltyReason || '').trim()
-          })) : [];
-        } catch (err) {
-          drivers = [];
-        }
+        const parsedU = Array.isArray(data.duties) ? data.duties : [];
+        duties = parsedU.map((u, idx) => ({
+          id: u.id || ('duty_' + (idx + 1) + '_' + Date.now()),
+          driverId: u.driverId,
+          vehicleNo: cleanVehNo(u.vehicleNo),
+          fromDate: u.fromDate,
+          toDate: u.toDate || null
+        })).filter(u => u.driverId && u.vehicleNo && u.fromDate);
 
-        try {
-          const rawU = localStorage.getItem(STORAGE_KEYS.duties);
-          const parsedU = rawU ? JSON.parse(rawU) : [];
-          duties = Array.isArray(parsedU) ? parsedU.map((u, idx) => ({
-            id: u.id || ('duty_' + (idx + 1) + '_' + Date.now()),
-            driverId: u.driverId,
-            vehicleNo: cleanVehNo(u.vehicleNo),
-            fromDate: u.fromDate,
-            toDate: u.toDate || null
-          })).filter(u => u.driverId && u.vehicleNo && u.fromDate) : [];
-        } catch (err) {
-          duties = [];
-        }
-
-        try {
-          const rawP = localStorage.getItem(STORAGE_KEYS.penalties);
-          const parsedP = rawP ? JSON.parse(rawP) : [];
-          penalties = Array.isArray(parsedP) ? parsedP.filter(p => p && p.driverId) : [];
-        } catch (err) {
-          penalties = [];
-        }
-
-        saveState();
+        const parsedP = Array.isArray(data.penalties) ? data.penalties : [];
+        penalties = parsedP.filter(p => p && p.driverId);
       }
 
-      function saveState() {
+      function getCurrentStateSnapshot() {
+        return {
+          recordKey: SUPABASE_CONFIG.recordKey,
+          updatedAt: new Date().toISOString(),
+          sites,
+          drivers,
+          duties,
+          masterVehicles,
+          penalties
+        };
+      }
+
+      function writeLocalStorage() {
         try {
           localStorage.setItem(STORAGE_KEYS.sites, JSON.stringify(sites));
           localStorage.setItem(STORAGE_KEYS.drivers, JSON.stringify(drivers));
@@ -973,8 +987,206 @@
           localStorage.setItem(STORAGE_KEYS.vehicles, JSON.stringify(masterVehicles));
           localStorage.setItem(STORAGE_KEYS.penalties, JSON.stringify(penalties));
         } catch (err) {
-          showToast('Storage warning: unable to persist changes.');
+          showToast('Storage warning: unable to persist local changes.');
         }
+      }
+
+      function loadLocalState() {
+        try {
+          const rawS = localStorage.getItem(STORAGE_KEYS.sites);
+          sites = normalizeSites(rawS ? JSON.parse(rawS) : DEFAULT_SITES);
+        } catch (err) {
+          sites = [...DEFAULT_SITES];
+        }
+
+        let parsedV = [];
+        let parsedD = [];
+        let parsedU = [];
+        let parsedP = [];
+
+        try {
+          const rawV = localStorage.getItem(STORAGE_KEYS.vehicles);
+          parsedV = rawV ? JSON.parse(rawV) : [];
+        } catch (err) {
+          parsedV = [];
+        }
+
+        try {
+          const rawD = localStorage.getItem(STORAGE_KEYS.drivers);
+          parsedD = rawD ? JSON.parse(rawD) : [];
+        } catch (err) {
+          parsedD = [];
+        }
+
+        try {
+          const rawU = localStorage.getItem(STORAGE_KEYS.duties);
+          parsedU = rawU ? JSON.parse(rawU) : [];
+        } catch (err) {
+          parsedU = [];
+        }
+
+        try {
+          const rawP = localStorage.getItem(STORAGE_KEYS.penalties);
+          parsedP = rawP ? JSON.parse(rawP) : [];
+        } catch (err) {
+          parsedP = [];
+        }
+
+        applyStateObject({
+          sites,
+          masterVehicles: parsedV,
+          drivers: parsedD,
+          duties: parsedU,
+          penalties: parsedP
+        });
+        writeLocalStorage();
+      }
+
+      function extractStateFromRow(row) {
+        if (!row) return null;
+        if (row.payload && typeof row.payload === 'object') {
+          return row.payload;
+        }
+        if (typeof row.status === 'string' && row.status.startsWith('{')) {
+          try {
+            return JSON.parse(row.status);
+          } catch (err) {
+            return null;
+          }
+        }
+        return null;
+      }
+
+      async function syncToSupabaseNow() {
+        if (!supabaseClient) return;
+        const snapshot = getCurrentStateSnapshot();
+        const serialized = JSON.stringify(snapshot);
+
+        try {
+          setCloudBadge('SYNCING...', 'live');
+          if (cloudRowId) {
+            const updateBody = hasPayloadColumn
+              ? { status: 'SYNCED', payload: snapshot }
+              : { status: serialized };
+            const { error } = await supabaseClient
+              .from(SUPABASE_CONFIG.table)
+              .update(updateBody)
+              .eq('id', cloudRowId);
+            if (error) throw error;
+          } else {
+            const insertBody = hasPayloadColumn
+              ? { status: 'SYNCED', payload: snapshot }
+              : { status: serialized };
+            const { data, error } = await supabaseClient
+              .from(SUPABASE_CONFIG.table)
+              .insert(insertBody)
+              .select('id')
+              .single();
+            if (error) throw error;
+            if (data && data.id) cloudRowId = data.id;
+          }
+          setCloudBadge('CLOUD LIVE', 'live');
+        } catch (err) {
+          setCloudBadge('LOCAL ONLY', 'warn');
+        }
+      }
+
+      function scheduleSupabaseSync() {
+        if (!supabaseClient || isApplyingCloudUpdate) return;
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(() => {
+          syncToSupabaseNow();
+        }, 250);
+      }
+
+      async function initSupabaseCloud() {
+        const keyLooksConfigured =
+          SUPABASE_CONFIG.url &&
+          SUPABASE_CONFIG.key &&
+          !SUPABASE_CONFIG.key.includes('PASTE_YOUR_FULL_SUPABASE');
+
+        if (!window.supabase || !keyLooksConfigured) {
+          setCloudBadge('KEY PENDING', 'warn');
+          return;
+        }
+
+        try {
+          supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.key);
+          setCloudBadge('CONNECTING...', 'live');
+
+          const { data: rows, error } = await supabaseClient
+            .from(SUPABASE_CONFIG.table)
+            .select('*')
+            .order('id', { ascending: false })
+            .limit(20);
+
+          if (error) throw error;
+
+          if (rows && rows.length > 0 && Object.prototype.hasOwnProperty.call(rows[0], 'payload')) {
+            hasPayloadColumn = true;
+          }
+
+          let matchedRow = null;
+          let matchedData = null;
+
+          if (Array.isArray(rows)) {
+            for (let i = 0; i < rows.length; i++) {
+              const candidate = extractStateFromRow(rows[i]);
+              if (candidate && candidate.recordKey === SUPABASE_CONFIG.recordKey) {
+                matchedRow = rows[i];
+                matchedData = candidate;
+                break;
+              }
+            }
+          }
+
+          if (matchedRow && matchedData) {
+            cloudRowId = matchedRow.id;
+            isApplyingCloudUpdate = true;
+            applyStateObject(matchedData);
+            writeLocalStorage();
+            renderAll();
+            isApplyingCloudUpdate = false;
+            setCloudBadge('CLOUD LIVE', 'live');
+          } else {
+            await syncToSupabaseNow();
+          }
+
+          supabaseClient
+            .channel('kps-items-realtime')
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: SUPABASE_CONFIG.table },
+              payload => {
+                const row = payload.new || payload.old;
+                if (!row) return;
+                if (cloudRowId && row.id !== cloudRowId) return;
+                const incoming = extractStateFromRow(row);
+                if (!incoming || incoming.recordKey !== SUPABASE_CONFIG.recordKey) return;
+                if (JSON.stringify(incoming.drivers) === JSON.stringify(drivers) &&
+                    JSON.stringify(incoming.duties) === JSON.stringify(duties) &&
+                    JSON.stringify(incoming.masterVehicles) === JSON.stringify(masterVehicles) &&
+                    JSON.stringify(incoming.penalties) === JSON.stringify(penalties) &&
+                    JSON.stringify(incoming.sites) === JSON.stringify(sites)) {
+                  return;
+                }
+                isApplyingCloudUpdate = true;
+                applyStateObject(incoming);
+                writeLocalStorage();
+                renderAll();
+                isApplyingCloudUpdate = false;
+                setCloudBadge('CLOUD LIVE', 'live');
+              }
+            )
+            .subscribe();
+        } catch (err) {
+          setCloudBadge('LOCAL ONLY', 'warn');
+        }
+      }
+
+      function saveState() {
+        writeLocalStorage();
+        scheduleSupabaseSync();
       }
 
       function getDutyOnDate(driverId, dateStr) {
@@ -2285,11 +2497,7 @@
           reader.onload = ev => {
             try {
               const data = JSON.parse(String(ev.target.result || '{}'));
-              sites = normalizeSites(data.sites || DEFAULT_SITES);
-              masterVehicles = normalizeVehicles(data.masterVehicles || []);
-              drivers = Array.isArray(data.drivers) ? data.drivers : [];
-              duties = Array.isArray(data.duties) ? data.duties : [];
-              penalties = Array.isArray(data.penalties) ? data.penalties : [];
+              applyStateObject(data);
               saveState();
               renderAll();
               showToast('Backup restored.');
@@ -2616,7 +2824,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', () => {
-        loadState();
+        loadLocalState();
         const todayStr = new Date().toISOString().slice(0, 10);
         const currentYm = todayStr.slice(0, 7);
         selectedDate = todayStr;
@@ -2629,6 +2837,7 @@
         bindEvents();
         switchTab('master');
         renderAll();
+        initSupabaseCloud();
       });
     })();
   </script>

@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KPS ERP — Fleet &amp; Driver Operations Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #eef2f6;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .modal-backdrop {
+      display: none;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP SOFTWARE COMMAND BAR -->
+  <header class="h-14 bg-slate-950 text-white border-b border-slate-800 px-4 flex items-center justify-between gap-3 sticky top-0 z-30 no-print">
+    <div class="flex items-center gap-3 min-w-0">
+      <button type="button" id="btnMobileSidebar" class="lg:hidden p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200" aria-label="Toggle Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-sm tracking-tight shadow-sm">
+          KPS
+        </div>
+        <div class="leading-tight">
+          <div class="text-sm font-extrabold tracking-tight flex items-center gap-2">
+            <span>KPS LOGISTICS ERP</span>
+            <span class="hidden sm:inline-block text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.4 LIVE</span>
+          </div>
+          <div class="text-[11px] text-slate-400 hidden md:block">Driver Master &bull; Vehicle Duty Control &bull; Auto Attendance &amp; Ledger</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Software Actions -->
+    <div class="flex items-center gap-1.5 overflow-x-auto py-1">
+      <button type="button" id="btnOpenAddDriver" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        + Add Driver
+      </button>
+      <button type="button" id="btnOpenVehicleMaster" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        + Master Vehicle
+      </button>
+      <button type="button" id="btnOpenVehActivateTop" class="bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        Veh Active
+      </button>
+      <button type="button" id="btnOpenVehInactiveTop" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        Veh Inactive
+      </button>
+      <button type="button" id="btnOpenPenaltyTop" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        + Penalty / Advance
+      </button>
+      <div class="h-4 w-px bg-slate-800 mx-1 hidden sm:block"></div>
+      <button type="button" id="btnOpenBulk" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        Bulk CSV
+      </button>
+      <button type="button" id="btnBackupJson" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        Backup
+      </button>
+      <button type="button" id="btnRestoreJson" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        Restore
+      </button>
+      <button type="button" id="btnResetMaster" class="bg-slate-900 hover:bg-rose-950 border border-slate-800 hover:border-rose-800 text-slate-300 hover:text-rose-200 text-xs font-medium px-2.5 py-1.5 rounded-md transition whitespace-nowrap">
+        Clear All
+      </button>
+      <input type="file" id="restoreFileInput" accept=".json" class="hidden" />
+    </div>
+  </header>
+
+  <!-- SHELL: LEFT SIDEBAR + WORKSPACE -->
+  <div class="flex-1 flex min-h-0 relative">
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-950/50 z-30 hidden lg:hidden"></div>
+
+    <!-- LEFT NAVIGATION RAIL -->
+    <aside id="appSidebar" class="fixed lg:static inset-y-14 left-0 z-40 w-60 bg-slate-900 text-slate-300 border-r border-slate-800 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print shrink-0">
+      <div class="p-3 space-y-5 overflow-y-auto">
+        <div>
+          <div class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Operations Modules</div>
+          <nav class="space-y-1">
+            <button type="button" id="tabBtnMaster" data-tab="master" class="tab-switch w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition">
+              <span class="flex items-center gap-2.5">
+                <span class="w-4 text-center font-mono-num">01</span>
+                <span>Driver Master</span>
+              </span>
+            </button>
+            <button type="button" id="tabBtnVehicles" data-tab="vehicles" class="tab-switch w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">
+              <span class="flex items-center gap-2.5">
+                <span class="w-4 text-center font-mono-num">02</span>
+                <span>Vehicle Duty Control</span>
+              </span>
+            </button>
+            <button type="button" id="tabBtnDaily" data-tab="daily" class="tab-switch w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">
+              <span class="flex items-center gap-2.5">
+                <span class="w-4 text-center font-mono-num">03</span>
+                <span>Auto Daily Attendance</span>
+              </span>
+            </button>
+            <button type="button" id="tabBtnMonthly" data-tab="monthly" class="tab-switch w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">
+              <span class="flex items-center gap-2.5">
+                <span class="w-4 text-center font-mono-num">04</span>
+                <span>Monthly Attendance</span>
+              </span>
+            </button>
+            <button type="button" id="tabBtnSites" data-tab="sites" class="tab-switch w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">
+              <span class="flex items-center gap-2.5">
+                <span class="w-4 text-center font-mono-num">05</span>
+                <span>Site Master</span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- System Info Card inside Sidebar -->
+        <div class="mx-1 p-3 rounded-lg bg-slate-800/70 border border-slate-700/70 text-[11px] space-y-1.5">
+          <div class="font-bold text-slate-200 uppercase tracking-wider text-[10px]">ID Series &amp; Storage</div>
+          <div class="flex justify-between text-slate-400">
+            <span>Driver ID</span>
+            <span class="font-mono-num text-slate-200">KPS/D0001+</span>
+          </div>
+          <div class="flex justify-between text-slate-400">
+            <span>Persistence</span>
+            <span class="text-emerald-400 font-semibold">LocalStorage</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
+        <span>KPS Logistics</span>
+        <span class="font-mono-num">INR (&#8377;)</span>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 min-w-0 p-3 sm:p-5 overflow-y-auto">
+      <div class="max-w-[1440px] mx-auto space-y-4">
+
+        <!-- KPI TELEMETRY STRIP -->
+        <section class="grid grid-cols-2 xl:grid-cols-4 gap-3 no-print">
+          <div class="bg-white rounded-lg border border-slate-200/90 px-4 py-3 shadow-xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Master Vehicles</div>
+              <div id="statVehiclesCount" class="text-2xl font-extrabold font-mono-num text-slate-900 mt-0.5">0</div>
+              <div class="text-[11px] text-slate-400">Fleet Master Registry</div>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-mono-num font-bold text-xs border border-blue-100">VEH</div>
+          </div>
+
+          <div class="bg-white rounded-lg border border-slate-200/90 px-4 py-3 shadow-xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Vehicles</div>
+              <div id="statActiveToday" class="text-2xl font-extrabold font-mono-num text-emerald-700 mt-0.5">0</div>
+              <div id="statActiveDateLabel" class="text-[11px] text-slate-400 font-mono-num">Selected Date</div>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-mono-num font-bold text-xs border border-emerald-100">ACT</div>
+          </div>
+
+          <div class="bg-white rounded-lg border border-slate-200/90 px-4 py-3 shadow-xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Inactive Vehicles</div>
+              <div id="statInactiveVehicles" class="text-2xl font-extrabold font-mono-num text-rose-700 mt-0.5">0</div>
+              <div class="text-[11px] text-slate-400">No driver assigned</div>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center font-mono-num font-bold text-xs border border-rose-100">IDL</div>
+          </div>
+
+          <div class="bg-white rounded-lg border border-slate-200/90 px-4 py-3 shadow-xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Drivers</div>
+              <div id="statTotalDrivers" class="text-2xl font-extrabold font-mono-num text-slate-900 mt-0.5">0</div>
+              <div class="text-[11px] text-slate-400 font-mono-num">KPS/D0001+</div>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-mono-num font-bold text-xs border border-slate-200">DRV</div>
+          </div>
+        </section>
+
+        <!-- TAB 1: 1. DRIVER MASTER -->
+        <section id="panelMaster" class="tab-panel bg-white rounded-lg border border-slate-200/90 shadow-xs">
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 no-print">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">01 / Driver Master Directory</h2>
+              <p class="text-[11px] text-slate-500">Manage driver profiles, bank accounts, advances, penalties, and live duty status.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btnExportMasterCsv" class="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-md transition">
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4">
+            <div class="flex flex-wrap items-center gap-2 mb-3 no-print">
+              <input type="text" id="masterSearch" placeholder="Search ID, Name, DL No, Phone, Vehicle, A/C, IFSC..." class="w-full sm:w-64 border border-slate-300 rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <select id="masterSiteFilter" class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Sites</option>
+              </select>
+              <select id="masterStatusFilter" class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Duty Status</option>
+                <option value="ACTIVE_ON_DATE">Active on Vehicle</option>
+                <option value="INACTIVE_ON_DATE">Unassigned / Standby</option>
+              </select>
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-md px-2 py-1">
+                <label for="masterCheckDate" class="text-[11px] font-bold text-slate-600">Date:</label>
+                <input type="date" id="masterCheckDate" class="text-xs bg-transparent font-mono-num text-slate-800 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100/90 text-slate-700 border-b border-slate-200 uppercase text-[11px] tracking-wider">
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">#</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Driver ID</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Name</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">DL No</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Phone</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Default Site</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Active Vehicle</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Account No</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">IFSC Code</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Account Holder Name</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Advance</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Penalty</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Penalty Reason</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Duty Status</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap no-print">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="masterTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-3 text-xs text-slate-500 no-print">
+              <div id="masterPageInfo" class="font-mono-num text-[11px]"></div>
+              <div class="flex items-center gap-2">
+                <select id="masterPageSize" class="border border-slate-300 rounded-md px-2 py-1 bg-white text-slate-700 font-medium text-xs">
+                  <option value="25">25 / page</option>
+                  <option value="50" selected>50 / page</option>
+                  <option value="100">100 / page</option>
+                  <option value="500">All</option>
+                </select>
+                <button type="button" id="masterPrevBtn" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 font-semibold text-xs">
+                  &laquo; Prev
+                </button>
+                <button type="button" id="masterNextBtn" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 font-semibold text-xs">
+                  Next &raquo;
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: 2. VEHICLE DUTY CONTROL -->
+        <section id="panelVehicles" class="tab-panel hidden bg-white rounded-lg border border-slate-200/90 shadow-xs">
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 no-print">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">02 / Vehicle Duty Control</h2>
+              <p class="text-[11px] text-slate-500">Assign drivers, mark vehicles inactive, or edit vehicle number, site, active driver, and start date.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="btnVehPanelAddMaster" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-md transition">
+                + Add Master Vehicle
+              </button>
+              <button type="button" id="btnVehPanelActivate" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-md transition">
+                Veh Active
+              </button>
+              <button type="button" id="btnVehPanelInactive" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-1.5 rounded-md transition">
+                Veh Inactive
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4">
+            <div class="flex flex-wrap items-center gap-2 mb-3 no-print">
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-md px-2 py-1">
+                <label for="vehDutyDateInput" class="text-[11px] font-bold text-slate-600">Duty Date:</label>
+                <input type="date" id="vehDutyDateInput" class="text-xs bg-transparent font-mono-num text-slate-800 focus:outline-none" />
+              </div>
+              <input type="text" id="vehDutySearch" placeholder="Search Vehicle No, Site, Driver..." class="w-full sm:w-64 border border-slate-300 rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <select id="vehDutySiteFilter" class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-medium">
+                <option value="ALL">All Sites</option>
+              </select>
+              <select id="vehDutyStatusFilter" class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-medium">
+                <option value="ALL">All Duty Status</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+              </select>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100/90 text-slate-700 border-b border-slate-200 uppercase text-[11px] tracking-wider">
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">#</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Vehicle No</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Site</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Duty Status</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Active Driver</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">Active Since</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap no-print">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="vehDutyTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: 3. AUTO DAILY ATTENDANCE -->
+        <section id="panelDaily" class="tab-panel hidden bg-white rounded-lg border border-slate-200/90 shadow-xs">
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 no-print">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">03 / Auto Daily Attendance Matrix</h2>
+              <p class="text-[11px] text-slate-500">Day-by-day Present (P) / Absent (A) status derived automatically from duty logs.</p>
+            </div>
+            <button type="button" id="btnExportDailyCsv" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-md transition">
+              Export Matrix CSV
+            </button>
+          </div>
+
+          <div class="p-4">
+            <div class="flex flex-wrap items-center gap-2 mb-3 no-print">
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-md px-2 py-1">
+                <label for="dailyMonthInput" class="text-[11px] font-bold text-slate-600">Month:</label>
+                <input type="month" id="dailyMonthInput" class="text-xs bg-transparent font-mono-num text-slate-800 focus:outline-none" />
+              </div>
+              <select id="dailySiteFilter" class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-medium">
+                <option value="ALL">All Sites</option>
+              </select>
+              <select id="dailyVehicleFilter" class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-medium">
+                <option value="ALL">All Vehicles</option>
+              </select>
+              <input type="text" id="dailySearch" placeholder="Search Vehicle No or Driver..." class="w-full sm:w-56 border border-slate-300 rounded-md px-3 py-1.5 text-xs" />
+            </div>
+
+            <div id="dailyMatrixContainer" class="overflow-x-auto border border-slate-200 rounded-lg"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: 4. VEHICLE-WISE MONTHLY ATTENDANCE -->
+        <section id="panelMonthly" class="tab-panel hidden bg-white rounded-lg border border-slate-200/90 shadow-xs">
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 no-print">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">04 / Vehicle-Wise Monthly Payroll &amp; Attendance</h2>
+              <p class="text-[11px] text-slate-500">Consolidated working days, bank details, advances, and penalty remarks for payroll.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="btnExportMonthlyCsv" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-md transition">
+                Export Excel CSV
+              </button>
+              <button type="button" onclick="window.print()" class="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-md transition">
+                Print Sheet
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4">
+            <div class="flex flex-wrap items-center gap-2 mb-3 no-print">
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-md px-2 py-1">
+                <label for="monthlyMonthInput" class="text-[11px] font-bold text-slate-600">Month:</label>
+                <input type="month" id="monthlyMonthInput" class="text-xs bg-transparent font-mono-num text-slate-800 focus:outline-none" />
+              </div>
+              <select id="monthlySiteFilter" class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-medium">
+                <option value="ALL">All Sites</option>
+              </select>
+              <input type="text" id="monthlySearch" placeholder="Search Vehicle, Driver, A/C, Reason..." class="w-full sm:w-64 border border-slate-300 rounded-md px-3 py-1.5 text-xs" />
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100/90 text-slate-700 border-b border-slate-200 uppercase text-[11px] tracking-wider">
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">#</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">VEHICLE NO</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">DRIVER ID</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">DRIVER NAME</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">WORKING DAYS</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">ACCOUNT NO</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">IFSC CODE</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">ACCOUNT HOLDER NAME</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">SITE</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">ADVANCE</th>
+                    <th class="py-2.5 px-3 font-bold whitespace-nowrap">PENALTY REASON</th>
+                  </tr>
+                </thead>
+                <tbody id="monthlyTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: 5. SITE MASTER -->
+        <section id="panelSites" class="tab-panel hidden bg-white rounded-lg border border-slate-200/90 shadow-xs">
+          <div class="px-4 py-3 border-b border-slate-200">
+            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">05 / Site Master</h2>
+            <p class="text-[11px] text-slate-500">Configure operating sites. Removing a site safely reassigns linked vehicles and drivers.</p>
+          </div>
+          <div class="p-4 max-w-2xl">
+            <form id="addSiteForm" class="flex gap-2 mb-4">
+              <input type="text" id="newSiteNameInput" required placeholder="Enter Site Name (e.g. BARBIL)" class="flex-1 border border-slate-300 rounded-md px-3 py-1.5 text-xs uppercase font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-4 py-1.5 rounded-md">+ Add Site</button>
+            </form>
+            <div id="siteMasterListBox" class="border border-slate-200 rounded-lg divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: ADD / EDIT DRIVER -->
+  <div id="driverModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <h2 id="driverModalTitle" class="text-sm font-extrabold uppercase tracking-wide text-slate-900">Add New Driver</h2>
+        <button type="button" data-close-modal="driverModal" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">X</button>
+      </div>
+      <form id="driverForm" class="space-y-3">
+        <input type="hidden" id="editingDriverId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fUniqueId" class="block text-xs font-bold text-slate-700 mb-1">Driver ID *</label>
+            <input type="text" id="fUniqueId" required class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num font-bold bg-slate-50" />
+          </div>
+          <div>
+            <label for="fName" class="block text-xs font-bold text-slate-700 mb-1">Driver Name *</label>
+            <input type="text" id="fName" required placeholder="Enter Driver Name" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs uppercase" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="fDlNo" class="block text-xs font-bold text-slate-700 mb-1">DL No</label>
+            <input type="text" id="fDlNo" placeholder="e.g. OR09 20190012345" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs uppercase" />
+          </div>
+          <div>
+            <label for="fPhone" class="block text-xs font-bold text-slate-700 mb-1">Phone</label>
+            <input type="text" id="fPhone" placeholder="e.g. 9876543210" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num" />
+          </div>
+          <div>
+            <label for="fDefaultSite" class="block text-xs font-bold text-slate-700 mb-1">Default Site</label>
+            <select id="fDefaultSite" class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-semibold"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fAccountNo" class="block text-xs font-bold text-slate-700 mb-1">Account No</label>
+            <input type="text" id="fAccountNo" placeholder="Bank Account Number" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num" />
+          </div>
+          <div>
+            <label for="fIfsc" class="block text-xs font-bold text-slate-700 mb-1">IFSC Code</label>
+            <input type="text" id="fIfsc" placeholder="e.g. SBIN0009772" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num uppercase" />
+          </div>
+        </div>
+        <div>
+          <label for="fHolder" class="block text-xs font-bold text-slate-700 mb-1">Account Holder Name</label>
+          <input type="text" id="fHolder" placeholder="Bank Account Holder Name" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs uppercase" />
+          <label class="inline-flex items-center gap-2 mt-1.5 text-xs text-slate-600 cursor-pointer">
+            <input type="checkbox" id="fSameHolder" checked class="rounded border-slate-300" />
+            Same as Driver Name
+          </label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="fAdvance" class="block text-xs font-bold text-slate-700 mb-1">Advance (&#8377;)</label>
+            <input type="number" id="fAdvance" min="0" step="any" placeholder="0" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num" />
+          </div>
+          <div>
+            <label for="fPenalty" class="block text-xs font-bold text-slate-700 mb-1">Penalty (&#8377;)</label>
+            <input type="number" id="fPenalty" min="0" step="any" placeholder="0" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num" />
+          </div>
+          <div>
+            <label for="fPenaltyReason" class="block text-xs font-bold text-slate-700 mb-1">Penalty Reason</label>
+            <input type="text" id="fPenaltyReason" placeholder="Reason if any" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" data-close-modal="driverModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-blue-700 hover:bg-blue-800 text-xs font-semibold text-white">Save Driver</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ACTIVATE VEHICLE & SELECT DRIVER -->
+  <div id="activateModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-900">Activate Vehicle &amp; Assign Driver</h2>
+        <button type="button" data-close-modal="activateModal" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">X</button>
+      </div>
+      <form id="activateForm" class="space-y-3">
+        <div id="actConflictAlert" class="hidden bg-rose-50 border border-rose-300 text-rose-800 px-3 py-2.5 rounded-lg text-xs leading-relaxed"></div>
+
+        <div class="relative">
+          <label class="block text-xs font-bold text-slate-700 mb-1">1. Select Vehicle No *</label>
+          <input type="hidden" id="actVehicleValue" />
+          <button type="button" id="actVehPickerBtn" class="w-full flex items-center justify-between border border-slate-300 rounded-md px-3 py-2 text-xs bg-white text-left font-bold font-mono-num text-slate-800 hover:border-blue-500">
+            <span id="actVehPickerLabel">-- Select Vehicle --</span>
+            <span class="text-xs text-slate-400">&#9662;</span>
+          </button>
+          <div id="actVehPickerMenu" class="hidden mt-1 border border-slate-300 rounded-lg bg-white shadow-xl p-2 z-30">
+            <input type="text" id="actVehicleSearch" placeholder="Search vehicle number..." class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-xs mb-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div id="actVehPickerList" class="max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+        </div>
+
+        <div class="relative">
+          <label class="block text-xs font-bold text-slate-700 mb-1">2. Select Driver *</label>
+          <input type="hidden" id="actDriverValue" />
+          <button type="button" id="actDrvPickerBtn" class="w-full flex items-center justify-between border border-slate-300 rounded-md px-3 py-2 text-xs bg-white text-left font-bold text-slate-800 hover:border-blue-500">
+            <span id="actDrvPickerLabel">-- Select Driver --</span>
+            <span class="text-xs text-slate-400">&#9662;</span>
+          </button>
+          <div id="actDrvPickerMenu" class="hidden mt-1 border border-slate-300 rounded-lg bg-white shadow-xl p-2 z-30">
+            <input type="text" id="actDriverSearch" placeholder="Search Driver Name or KPS/D..." class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-xs mb-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div id="actDrvPickerList" class="max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+        </div>
+
+        <div>
+          <label for="actFromDate" class="block text-xs font-bold text-slate-700 mb-1">3. Active From Date *</label>
+          <input type="date" id="actFromDate" required class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num bg-white" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" data-close-modal="activateModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" id="actSubmitBtn" class="px-4 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white">Activate Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: INACTIVATE VEHICLE -->
+  <div id="inactiveModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-md shadow-2xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-900">Mark Vehicle Inactive</h2>
+        <button type="button" data-close-modal="inactiveModal" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">X</button>
+      </div>
+      <form id="inactiveForm" class="space-y-3">
+        <div>
+          <label for="inactVehSelect" class="block text-xs font-bold text-slate-700 mb-1">1. Select Vehicle No *</label>
+          <select id="inactVehSelect" required class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num bg-white font-bold"></select>
+        </div>
+        <div>
+          <label for="inactDriverSelect" class="block text-xs font-bold text-slate-700 mb-1">2. Active Driver on Vehicle *</label>
+          <select id="inactDriverSelect" required class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs bg-white"></select>
+        </div>
+        <div>
+          <label for="inactToDate" class="block text-xs font-bold text-slate-700 mb-1">3. Vehicle Inactive Date (Last Working Day) *</label>
+          <input type="date" id="inactToDate" required class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num bg-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" data-close-modal="inactiveModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white">Confirm Vehicle Inactive</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: MASTER VEHICLE MANAGER -->
+  <div id="vehicleModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-900">Master Vehicle Management</h2>
+        <button type="button" data-close-modal="vehicleModal" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">X</button>
+      </div>
+      <form id="addVehicleForm" class="flex flex-col sm:flex-row gap-2 mb-3">
+        <input type="text" id="newMasterVehicleInput" required placeholder="Vehicle No (e.g. OD09AA5806)" class="flex-1 border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num uppercase" />
+        <select id="newMasterVehicleSite" required class="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-semibold"></select>
+        <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3.5 py-1.5 rounded-md whitespace-nowrap">+ Add Vehicle</button>
+      </form>
+      <input type="text" id="vehicleMasterSearch" placeholder="Search vehicle number or site..." class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs mb-2" />
+      <div id="masterVehicleListBox" class="max-h-72 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100"></div>
+      <div class="flex justify-end pt-3 mt-3 border-t border-slate-200">
+        <button type="button" data-close-modal="vehicleModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: PENALTY / ADVANCE ENTRY -->
+  <div id="penaltyModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-900">Penalty / Advance Entry</h2>
+        <button type="button" data-close-modal="penaltyModal" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">X</button>
+      </div>
+      <form id="penaltyForm" class="space-y-3">
+        <div>
+          <label for="penDriverSearch" class="block text-xs font-bold text-slate-700 mb-1">Search Driver (ID or Name)</label>
+          <input type="text" id="penDriverSearch" placeholder="Type Driver Name or KPS/D..." class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="penDriverSelect" class="block text-xs font-bold text-slate-700 mb-1">Select Driver *</label>
+            <select id="penDriverSelect" required class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white"></select>
+          </div>
+          <div>
+            <label for="penType" class="block text-xs font-bold text-slate-700 mb-1">Entry Type *</label>
+            <select id="penType" class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-semibold">
+              <option value="PENALTY">Penalty</option>
+              <option value="ADVANCE">Advance</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="penDate" class="block text-xs font-bold text-slate-700 mb-1">Date *</label>
+            <input type="date" id="penDate" required class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num bg-white" />
+          </div>
+          <div>
+            <label for="penAmount" class="block text-xs font-bold text-slate-700 mb-1">Amount (&#8377;) *</label>
+            <input type="number" id="penAmount" required min="1" step="any" placeholder="e.g. 500" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num" />
+          </div>
+        </div>
+        <div>
+          <label for="penReason" class="block text-xs font-bold text-slate-700 mb-1">Penalty / Advance Reason *</label>
+          <input type="text" id="penReason" required placeholder="e.g. Diesel shortage / Cash advance..." class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs" />
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-4 py-1.5 rounded-md">+ Save Entry</button>
+        </div>
+      </form>
+
+      <div class="mt-4 pt-3 border-t border-slate-200">
+        <div id="penHistoryTitle" class="text-xs font-bold text-slate-700 mb-2">Monthly Penalty &amp; Advance Ledger</div>
+        <div id="penHistoryBox" class="max-h-48 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100"></div>
+      </div>
+
+      <div class="flex justify-end pt-3 mt-3 border-t border-slate-200">
+        <button type="button" data-close-modal="penaltyModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: BULK CSV / TAB IMPORT -->
+  <div id="bulkModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-xl shadow-2xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-900">Bulk Add Drivers (CSV / Tab)</h2>
+        <button type="button" data-close-modal="bulkModal" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">X</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-2">
+        Format per line: <strong>Name, DL No, Phone, Account No, IFSC Code, Account Holder Name, Site</strong>.
+        Sequential IDs (<strong>KPS/D0001+</strong>) are assigned automatically.
+      </p>
+      <textarea id="bulkTextarea" rows="7" placeholder="RAM KUMAR, OR09 20190012345, 9876543210, 12345678901234, SBIN0009772, RAM KUMAR, NEELACHAL" class="w-full border border-slate-300 rounded-md p-2.5 text-xs font-mono-num"></textarea>
+      <div class="flex justify-end gap-2 pt-3 mt-3 border-t border-slate-200">
+        <button type="button" data-close-modal="bulkModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="button" id="btnProcessBulk" class="px-4 py-1.5 rounded-md bg-blue-700 hover:bg-blue-800 text-xs font-semibold text-white">Import Drivers</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: CONFIRMATION DIALOG -->
+  <div id="confirmModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-sm shadow-2xl border border-slate-200 p-5">
+      <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-900 mb-2">Confirm Action</h2>
+      <p id="confirmMessage" class="text-xs text-slate-600 leading-relaxed mb-4"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="confirmModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="button" id="confirmProceedBtn" class="px-4 py-1.5 rounded-md bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white">Yes, Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: EDIT VEHICLE & ACTIVE DUTY -->
+  <div id="editVehicleDutyModal" class="modal-backdrop fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+        <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-900">Edit Vehicle &amp; Duty</h2>
+        <button type="button" data-close-modal="editVehicleDutyModal" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">X</button>
+      </div>
+      <form id="editVehicleDutyForm" class="space-y-3">
+        <input type="hidden" id="editVehOriginalNo" />
+        <input type="hidden" id="editDutyId" />
+        <div id="editVehConflictAlert" class="hidden bg-rose-50 border border-rose-300 text-rose-800 px-3 py-2.5 rounded-lg text-xs leading-relaxed"></div>
+
+        <div>
+          <label for="editVehNoInput" class="block text-xs font-bold text-slate-700 mb-1">1. Vehicle No *</label>
+          <input type="text" id="editVehNoInput" required class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num font-bold uppercase" />
+        </div>
+
+        <div>
+          <label for="editVehSiteSelect" class="block text-xs font-bold text-slate-700 mb-1">2. Site *</label>
+          <select id="editVehSiteSelect" required class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white font-semibold"></select>
+        </div>
+
+        <div id="editDutyFieldsBox" class="space-y-3 pt-2 border-t border-slate-200">
+          <div>
+            <label for="editDutyDriverSelect" class="block text-xs font-bold text-slate-700 mb-1">3. Active Driver</label>
+            <select id="editDutyDriverSelect" class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 text-xs bg-white"></select>
+          </div>
+          <div>
+            <label for="editDutyFromDate" class="block text-xs font-bold text-slate-700 mb-1">4. Active Since (From Date)</label>
+            <input type="date" id="editDutyFromDate" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-xs font-mono-num bg-white" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" data-close-modal="editVehicleDutyModal" class="px-3.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" id="editVehSubmitBtn" class="px-4 py-1.5 rounded-md bg-blue-700 hover:bg-blue-800 text-xs font-semibold text-white">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-slate-700 opacity-0 pointer-events-none transition-all duration-200 z-50"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        drivers: 'kps_logistics_drivers_fresh_v1',
+        duties: 'kps_logistics_duties_fresh_v1',
+        vehicles: 'kps_logistics_vehicles_fresh_v1',
+        penalties: 'kps_logistics_penalties_fresh_v1',
+        sites: 'kps_logistics_sites_fresh_v1'
+      };
+
+      const DEFAULT_SITES = ['NEELACHAL', 'CHANDIPOSHI'];
+
+      let sites = [...DEFAULT_SITES];
+      let drivers = [];
+      let duties = [];
+      let masterVehicles = [];
+      let penalties = [];
+      let masterPage = 1;
+      let selectedDate = new Date().toISOString().slice(0, 10);
+      let pendingConfirmCallback = null;
+      let toastTimer = null;
+
+      function cleanVehNo(raw) {
+        return String(raw || '').replace(/\s+/g, '').toUpperCase();
+      }
+
+      function cleanSiteName(raw) {
+        return String(raw || '').trim().toUpperCase();
+      }
+
+      function formatKpsId(num) {
+        return 'KPS/D' + String(num).padStart(4, '0');
+      }
+
+      function parseKpsNum(idStr) {
+        const m = String(idStr || '').match(/KPS\/D0*(\d+)/i);
+        return m ? parseInt(m[1], 10) : 0;
+      }
+
+      function getNextUniqueId(list) {
+        let maxNum = 0;
+        for (let i = 0; i < list.length; i++) {
+          const n = parseKpsNum(list[i].uniqueId);
+          if (n > maxNum) maxNum = n;
+        }
+        return formatKpsId(maxNum + 1);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function csvCell(val) {
+        const s = String(val ?? '');
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function formatExcelAccountCell(accNo) {
+        const digits = String(accNo ?? '').trim();
+        if (!digits) return '';
+        return '="' + digits.replace(/"/g, '""') + '"';
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'pointer-events-none');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'pointer-events-none');
+          el.classList.remove('opacity-100');
+        }, 3000);
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('open');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+      }
+
+      function openConfirm(message, onProceed) {
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmCallback = onProceed;
+        openModal('confirmModal');
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('appSidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebarOverlay').classList.add('hidden');
+      }
+
+      function toggleMobileSidebar() {
+        const sb = document.getElementById('appSidebar');
+        const ov = document.getElementById('sidebarOverlay');
+        const isClosed = sb.classList.contains('-translate-x-full');
+        if (isClosed) {
+          sb.classList.remove('-translate-x-full');
+          ov.classList.remove('hidden');
+        } else {
+          closeMobileSidebar();
+        }
+      }
+
+      function getDaysInMonth(ym) {
+        const parts = String(ym || '').split('-').map(Number);
+        if (parts.length !== 2 || !parts[0] || !parts[1]) return [];
+        const year = parts[0];
+        const month = parts[1];
+        const total = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        const list = [];
+        for (let d = 1; d <= total; d++) {
+          list.push(`${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+        }
+        return list;
+      }
+
+      function normalizeSites(raw) {
+        const set = new Set();
+        (raw || []).forEach(s => {
+          const clean = cleanSiteName(s);
+          if (clean) set.add(clean);
+        });
+        DEFAULT_SITES.forEach(s => set.add(s));
+        return Array.from(set);
+      }
+
+      function normalizeVehicles(raw) {
+        const map = new Map();
+        (raw || []).forEach(item => {
+          if (typeof item === 'string') {
+            const v = cleanVehNo(item);
+            if (v && !map.has(v)) map.set(v, { vehicleNo: v, site: sites[0] || 'NEELACHAL' });
+          } else if (item && typeof item === 'object') {
+            const v = cleanVehNo(item.vehicleNo);
+            const s = cleanSiteName(item.site) || sites[0] || 'NEELACHAL';
+            if (v) map.set(v, { vehicleNo: v, site: s });
+          }
+        });
+        return Array.from(map.values()).sort((a, b) => a.vehicleNo.localeCompare(b.vehicleNo));
+      }
+
+      function getVehicleSite(vehNo) {
+        const v = cleanVehNo(vehNo);
+        const found = masterVehicles.find(x => x.vehicleNo === v);
+        return found ? found.site : (sites[0] || 'NEELACHAL');
+      }
+
+      function loadState() {
+        try {
+          const rawS = localStorage.getItem(STORAGE_KEYS.sites);
+          sites = normalizeSites(rawS ? JSON.parse(rawS) : DEFAULT_SITES);
+        } catch (err) {
+          sites = [...DEFAULT_SITES];
+        }
+
+        try {
+          const rawV = localStorage.getItem(STORAGE_KEYS.vehicles);
+          masterVehicles = rawV ? normalizeVehicles(JSON.parse(rawV)) : [];
+        } catch (err) {
+          masterVehicles = [];
+        }
+
+        try {
+          const rawD = localStorage.getItem(STORAGE_KEYS.drivers);
+          const parsedD = rawD ? JSON.parse(rawD) : [];
+          drivers = Array.isArray(parsedD) ? parsedD.map((d, i) => ({
+            id: d.id || ('drv_' + (i + 1)),
+            uniqueId: d.uniqueId || formatKpsId(i + 1),
+            name: String(d.name || '').trim().toUpperCase(),
+            dlNo: String(d.dlNo || '').trim().toUpperCase(),
+            phone: String(d.phone || '').trim(),
+            defaultSite: cleanSiteName(d.defaultSite) || sites[0] || 'NEELACHAL',
+            accountNo: String(d.accountNo || '').trim(),
+            ifscCode: String(d.ifscCode || '').trim().toUpperCase(),
+            accountHolder: String(d.accountHolder || d.name || '').trim().toUpperCase(),
+            advance: Number(d.advance) || 0,
+            penalty: Number(d.penalty) || 0,
+            penaltyReason: String(d.penaltyReason || '').trim()
+          })) : [];
+        } catch (err) {
+          drivers = [];
+        }
+
+        try {
+          const rawU = localStorage.getItem(STORAGE_KEYS.duties);
+          const parsedU = rawU ? JSON.parse(rawU) : [];
+          duties = Array.isArray(parsedU) ? parsedU.map((u, idx) => ({
+            id: u.id || ('duty_' + (idx + 1) + '_' + Date.now()),
+            driverId: u.driverId,
+            vehicleNo: cleanVehNo(u.vehicleNo),
+            fromDate: u.fromDate,
+            toDate: u.toDate || null
+          })).filter(u => u.driverId && u.vehicleNo && u.fromDate) : [];
+        } catch (err) {
+          duties = [];
+        }
+
+        try {
+          const rawP = localStorage.getItem(STORAGE_KEYS.penalties);
+          const parsedP = rawP ? JSON.parse(rawP) : [];
+          penalties = Array.isArray(parsedP) ? parsedP.filter(p => p && p.driverId) : [];
+        } catch (err) {
+          penalties = [];
+        }
+
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.sites, JSON.stringify(sites));
+          localStorage.setItem(STORAGE_KEYS.drivers, JSON.stringify(drivers));
+          localStorage.setItem(STORAGE_KEYS.duties, JSON.stringify(duties));
+          localStorage.setItem(STORAGE_KEYS.vehicles, JSON.stringify(masterVehicles));
+          localStorage.setItem(STORAGE_KEYS.penalties, JSON.stringify(penalties));
+        } catch (err) {
+          showToast('Storage warning: unable to persist changes.');
+        }
+      }
+
+      function getDutyOnDate(driverId, dateStr) {
+        const matches = duties.filter(d => {
+          if (d.driverId !== driverId) return false;
+          if (dateStr < d.fromDate) return false;
+          if (d.toDate && dateStr > d.toDate) return false;
+          return true;
+        });
+        if (!matches.length) return null;
+        matches.sort((a, b) => b.fromDate.localeCompare(a.fromDate));
+        return matches[0];
+      }
+
+      function getVehicleDutyOnDate(vehNo, dateStr) {
+        const cleanV = cleanVehNo(vehNo);
+        const matches = duties.filter(d => {
+          if (cleanVehNo(d.vehicleNo) !== cleanV) return false;
+          if (dateStr < d.fromDate) return false;
+          if (d.toDate && dateStr > d.toDate) return false;
+          return true;
+        });
+        if (!matches.length) return null;
+        matches.sort((a, b) => b.fromDate.localeCompare(a.fromDate));
+        const duty = matches[0];
+        const driver = drivers.find(x => x.id === duty.driverId) || null;
+        return { duty, driver };
+      }
+
+      function findVehicleConflict(vehicleNo, fromDate, excludeDriverId, excludeDutyId) {
+        const cleanV = cleanVehNo(vehicleNo);
+        if (!cleanV || !fromDate) return null;
+        const conflict = duties.find(d => {
+          if (excludeDutyId && d.id === excludeDutyId) return false;
+          if (excludeDriverId && d.driverId === excludeDriverId && !excludeDutyId) return false;
+          if (cleanVehNo(d.vehicleNo) !== cleanV) return false;
+          if (!d.toDate || d.toDate >= fromDate) return true;
+          return false;
+        });
+        if (!conflict) return null;
+        const drv = drivers.find(x => x.id === conflict.driverId) || null;
+        return { duty: conflict, driver: drv };
+      }
+
+      function findDriverConflict(driverId, fromDate, excludeVehicleNo, excludeDutyId) {
+        const cleanV = cleanVehNo(excludeVehicleNo);
+        if (!driverId || !fromDate) return null;
+        const conflict = duties.find(d => {
+          if (excludeDutyId && d.id === excludeDutyId) return false;
+          if (d.driverId !== driverId) return false;
+          if (cleanV && cleanVehNo(d.vehicleNo) === cleanV && !excludeDutyId) return false;
+          if (!d.toDate || d.toDate >= fromDate) return true;
+          return false;
+        });
+        return conflict || null;
+      }
+
+      function getDriverMonthlyFinancials(driver, ym) {
+        const ledgerEntries = penalties.filter(p => p.driverId === driver.id && String(p.date || '').startsWith(ym));
+        let ledgerAdvance = 0;
+        let ledgerPenalty = 0;
+        const reasons = [];
+
+        ledgerEntries.forEach(entry => {
+          const amt = Number(entry.amount) || 0;
+          if (entry.type === 'ADVANCE') {
+            ledgerAdvance += amt;
+            if (entry.reason) reasons.push(`ADV: ${entry.reason}`);
+          } else {
+            ledgerPenalty += amt;
+            if (entry.reason) reasons.push(`PEN: ${entry.reason}`);
+          }
+        });
+
+        const totalAdvance = (Number(driver.advance) || 0) + ledgerAdvance;
+        const totalPenalty = (Number(driver.penalty) || 0) + ledgerPenalty;
+        if (driver.penaltyReason && !reasons.includes(driver.penaltyReason)) {
+          reasons.unshift(driver.penaltyReason);
+        }
+
+        return {
+          advance: totalAdvance,
+          penalty: totalPenalty,
+          reason: reasons.join(' | ')
+        };
+      }
+
+      function populateSiteFilters() {
+        const filterIds = ['masterSiteFilter', 'vehDutySiteFilter', 'dailySiteFilter', 'monthlySiteFilter'];
+        filterIds.forEach(id => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value || 'ALL';
+          sel.innerHTML = '<option value="ALL">All Sites</option>' + sites.map(s =>
+            `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
+          ).join('');
+          sel.value = sites.includes(prev) ? prev : 'ALL';
+        });
+
+        const drvSiteSel = document.getElementById('fDefaultSite');
+        if (drvSiteSel) {
+          const prevDrvSite = drvSiteSel.value;
+          drvSiteSel.innerHTML = sites.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+          drvSiteSel.value = sites.includes(prevDrvSite) ? prevDrvSite : (sites[0] || 'NEELACHAL');
+        }
+
+        const vehSiteSel = document.getElementById('newMasterVehicleSite');
+        if (vehSiteSel) {
+          const prevVehSite = vehSiteSel.value;
+          vehSiteSel.innerHTML = sites.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+          vehSiteSel.value = sites.includes(prevVehSite) ? prevVehSite : (sites[0] || 'NEELACHAL');
+        }
+      }
+
+      function populateDailyVehicleFilter() {
+        const sel = document.getElementById('dailyVehicleFilter');
+        if (!sel) return;
+        const prev = sel.value || 'ALL';
+        const validSet = new Set(masterVehicles.map(v => v.vehicleNo));
+        sel.innerHTML = '<option value="ALL">All Vehicles</option>' + masterVehicles.map(v =>
+          `<option value="${escapeHtml(v.vehicleNo)}">${escapeHtml(v.vehicleNo)}</option>`
+        ).join('');
+        sel.value = validSet.has(prev) ? prev : 'ALL';
+      }
+
+      function renderActVehiclePickerList() {
+        const q = cleanVehNo(document.getElementById('actVehicleSearch').value || '');
+        const box = document.getElementById('actVehPickerList');
+        const list = masterVehicles.filter(v => !q || v.vehicleNo.includes(q));
+        if (!list.length) {
+          box.innerHTML = '<div class="p-2.5 text-xs text-slate-500 text-center">No vehicle added yet. Add a Master Vehicle first.</div>';
+          return;
+        }
+        box.innerHTML = list.map(v => `
+          <button type="button" data-pick-veh="${escapeHtml(v.vehicleNo)}" class="w-full text-left px-3 py-2 text-xs font-bold font-mono-num text-slate-800 hover:bg-blue-50 rounded-md">
+            ${escapeHtml(v.vehicleNo)}
+          </button>
+        `).join('');
+      }
+
+      function renderActDriverPickerList() {
+        const q = (document.getElementById('actDriverSearch').value || '').trim().toLowerCase();
+        const fromDate = document.getElementById('actFromDate').value || selectedDate;
+        const box = document.getElementById('actDrvPickerList');
+        const list = drivers.filter(d =>
+          !q ||
+          d.uniqueId.toLowerCase().includes(q) ||
+          d.name.toLowerCase().includes(q)
+        );
+        if (!list.length) {
+          box.innerHTML = '<div class="p-2.5 text-xs text-slate-500 text-center">No driver found. Add a driver first.</div>';
+          return;
+        }
+        box.innerHTML = list.map(d => {
+          const conflict = findDriverConflict(d.id, fromDate, '');
+          const tagHtml = conflict
+            ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 whitespace-nowrap">ACTIVE on ${escapeHtml(conflict.vehicleNo)}</span>`
+            : '';
+          return `
+            <button type="button" data-pick-drv="${escapeHtml(d.id)}" class="w-full text-left px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50 rounded-md flex items-center justify-between gap-2">
+              <span><span class="font-mono-num text-blue-900">${escapeHtml(d.uniqueId)}</span> &mdash; ${escapeHtml(d.name)}</span>
+              ${tagHtml}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function checkActivateConflicts() {
+        const veh = cleanVehNo(document.getElementById('actVehicleValue').value);
+        const driverId = document.getElementById('actDriverValue').value;
+        const fromDate = document.getElementById('actFromDate').value;
+        const alertBox = document.getElementById('actConflictAlert');
+        const submitBtn = document.getElementById('actSubmitBtn');
+
+        const vehConflict = findVehicleConflict(veh, fromDate, driverId);
+        const drvConflict = findDriverConflict(driverId, fromDate, veh);
+        const drvObj = drivers.find(d => d.id === driverId);
+
+        if (vehConflict) {
+          const who = vehConflict.driver ? `${vehConflict.driver.uniqueId} (${vehConflict.driver.name})` : 'Another Driver';
+          const endInfo = vehConflict.duty.toDate ? `until ${vehConflict.duty.toDate}` : 'currently ACTIVE';
+          alertBox.innerHTML = `<strong>Vehicle Conflict:</strong> Vehicle <strong>${escapeHtml(veh)}</strong> already has <strong>${escapeHtml(who)}</strong> assigned (${escapeHtml(vehConflict.duty.fromDate)} &rarr; ${escapeHtml(endInfo)}). Mark the vehicle inactive first before assigning a new driver.`;
+          alertBox.classList.remove('hidden');
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else if (drvConflict) {
+          const drvLabel = drvObj ? `${drvObj.uniqueId} (${drvObj.name})` : 'Selected driver';
+          const endInfo = drvConflict.toDate ? `until ${drvConflict.toDate}` : 'currently ACTIVE';
+          alertBox.innerHTML = `<strong>Driver Conflict:</strong> <strong>${escapeHtml(drvLabel)}</strong> is already active on vehicle <strong>${escapeHtml(drvConflict.vehicleNo)}</strong> (${escapeHtml(drvConflict.fromDate)} &rarr; ${escapeHtml(endInfo)}). A driver cannot be active on two vehicles at the same time.`;
+          alertBox.classList.remove('hidden');
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          alertBox.classList.add('hidden');
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      }
+
+      function renderStats() {
+        const checkDate = selectedDate || new Date().toISOString().slice(0, 10);
+        let activeVehCount = 0;
+        masterVehicles.forEach(v => {
+          if (getVehicleDutyOnDate(v.vehicleNo, checkDate)) activeVehCount++;
+        });
+        const inactiveVehCount = Math.max(0, masterVehicles.length - activeVehCount);
+
+        document.getElementById('statVehiclesCount').textContent = String(masterVehicles.length);
+        document.getElementById('statActiveToday').textContent = String(activeVehCount);
+        document.getElementById('statActiveDateLabel').textContent = `On ${checkDate}`;
+        document.getElementById('statInactiveVehicles').textContent = String(inactiveVehCount);
+        document.getElementById('statTotalDrivers').textContent = String(drivers.length);
+      }
+
+      function getFilteredDrivers(checkDate) {
+        const q = (document.getElementById('masterSearch').value || '').trim().toLowerCase();
+        const siteFilter = document.getElementById('masterSiteFilter').value || 'ALL';
+        const statusFilter = document.getElementById('masterStatusFilter').value || 'ALL';
+
+        return drivers.filter(d => {
+          const duty = getDutyOnDate(d.id, checkDate);
+          const vehNo = duty ? duty.vehicleNo : '';
+          const vehSite = duty ? getVehicleSite(vehNo) : (d.defaultSite || sites[0] || 'NEELACHAL');
+
+          if (siteFilter !== 'ALL' && vehSite !== siteFilter && d.defaultSite !== siteFilter) return false;
+          if (statusFilter === 'ACTIVE_ON_DATE' && !duty) return false;
+          if (statusFilter === 'INACTIVE_ON_DATE' && duty) return false;
+
+          if (q) {
+            const hay = [
+              d.uniqueId, d.name, d.dlNo, d.phone, vehNo, vehSite,
+              d.accountNo, d.ifscCode, d.accountHolder, d.penaltyReason
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderMasterTable() {
+        const checkDate = document.getElementById('masterCheckDate').value || selectedDate;
+        const filtered = getFilteredDrivers(checkDate);
+        const pageSizeRaw = document.getElementById('masterPageSize').value;
+        const pageSize = pageSizeRaw === '500' ? Math.max(1, filtered.length) : parseInt(pageSizeRaw, 10);
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (masterPage > totalPages) masterPage = totalPages;
+        if (masterPage < 1) masterPage = 1;
+
+        const startIdx = (masterPage - 1) * pageSize;
+        const pageRows = filtered.slice(startIdx, startIdx + pageSize);
+        const tbody = document.getElementById('masterTableBody');
+
+        if (!pageRows.length) {
+          tbody.innerHTML = '<tr><td colspan="15" class="py-8 text-center text-slate-500">No driver records yet. Click "+ Add Driver" or "Bulk CSV" to start fresh data entry.</td></tr>';
+        } else {
+          tbody.innerHTML = pageRows.map((d, idx) => {
+            const duty = getDutyOnDate(d.id, checkDate);
+            const activeVeh = duty ? duty.vehicleNo : '—';
+            const siteName = duty ? getVehicleSite(duty.vehicleNo) : (d.defaultSite || sites[0] || 'NEELACHAL');
+            const statusBadge = duty
+              ? `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">ACTIVE (${escapeHtml(duty.vehicleNo)})</span>`
+              : `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">STANDBY</span>`;
+
+            return `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-2 px-3 text-slate-500 font-mono-num">${startIdx + idx + 1}</td>
+                <td class="py-2 px-3 font-mono-num font-bold text-blue-900 whitespace-nowrap">${escapeHtml(d.uniqueId)}</td>
+                <td class="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(d.name)}</td>
+                <td class="py-2 px-3 font-mono-num whitespace-nowrap">${escapeHtml(d.dlNo || '—')}</td>
+                <td class="py-2 px-3 font-mono-num whitespace-nowrap">${escapeHtml(d.phone || '—')}</td>
+                <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-100">${escapeHtml(siteName)}</span></td>
+                <td class="py-2 px-3 font-mono-num font-bold whitespace-nowrap">${escapeHtml(activeVeh)}</td>
+                <td class="py-2 px-3 font-mono-num whitespace-nowrap">${escapeHtml(d.accountNo || '—')}</td>
+                <td class="py-2 px-3 font-mono-num whitespace-nowrap">${escapeHtml(d.ifscCode || '—')}</td>
+                <td class="py-2 px-3 whitespace-nowrap">${escapeHtml(d.accountHolder || d.name)}</td>
+                <td class="py-2 px-3 font-mono-num whitespace-nowrap">${Number(d.advance) || 0}</td>
+                <td class="py-2 px-3 font-mono-num whitespace-nowrap">${Number(d.penalty) || 0}</td>
+                <td class="py-2 px-3 max-w-[180px] truncate" title="${escapeHtml(d.penaltyReason || '')}">${escapeHtml(d.penaltyReason || '—')}</td>
+                <td class="py-2 px-3 whitespace-nowrap">${statusBadge}</td>
+                <td class="py-2 px-3 whitespace-nowrap no-print">
+                  <div class="flex flex-wrap gap-1">
+                    <button type="button" data-action="veh-activate" data-driver-id="${escapeHtml(d.id)}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Veh Active</button>
+                    ${duty ? `<button type="button" data-action="veh-inactive" data-driver-id="${escapeHtml(d.id)}" data-vehicle-no="${escapeHtml(duty.vehicleNo)}" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Veh Inactive</button>` : ''}
+                    <button type="button" data-action="penalty" data-driver-id="${escapeHtml(d.id)}" class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold">Penalty</button>
+                    <button type="button" data-action="edit" data-driver-id="${escapeHtml(d.id)}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-semibold">Edit</button>
+                    <button type="button" data-action="delete" data-driver-id="${escapeHtml(d.id)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">Del</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        document.getElementById('masterPageInfo').textContent =
+          `Showing ${filtered.length ? startIdx + 1 : 0}–${Math.min(startIdx + pageSize, filtered.length)} of ${filtered.length} drivers (Page ${masterPage}/${totalPages})`;
+        document.getElementById('masterPrevBtn').disabled = masterPage <= 1;
+        document.getElementById('masterNextBtn').disabled = masterPage >= totalPages;
+      }
+
+      function renderVehicleDutyTable() {
+        const dutyDate = document.getElementById('vehDutyDateInput').value || selectedDate;
+        const q = (document.getElementById('vehDutySearch').value || '').trim().toLowerCase();
+        const siteFilter = document.getElementById('vehDutySiteFilter').value || 'ALL';
+        const statusFilter = document.getElementById('vehDutyStatusFilter').value || 'ALL';
+        const tbody = document.getElementById('vehDutyTableBody');
+
+        const rows = masterVehicles.map(v => {
+          const info = getVehicleDutyOnDate(v.vehicleNo, dutyDate);
+          const isActive = Boolean(info);
+          const drvText = info && info.driver ? `${info.driver.uniqueId} — ${info.driver.name}` : 'NO DRIVER ASSIGNED';
+          const sinceText = info ? info.duty.fromDate : '—';
+          return {
+            vehicleNo: v.vehicleNo,
+            site: v.site,
+            isActive,
+            statusLabel: isActive ? 'ACTIVE' : 'INACTIVE',
+            drvText,
+            sinceText,
+            driverId: info && info.driver ? info.driver.id : '',
+            dutyId: info && info.duty ? info.duty.id : ''
+          };
+        }).filter(r => {
+          if (siteFilter !== 'ALL' && r.site !== siteFilter) return false;
+          if (statusFilter === 'ACTIVE' && !r.isActive) return false;
+          if (statusFilter === 'INACTIVE' && r.isActive) return false;
+          if (q) {
+            const hay = `${r.vehicleNo} ${r.site} ${r.statusLabel} ${r.drvText}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-500">No master vehicles added yet. Click "+ Add Master Vehicle" to add vehicles.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+          const badge = r.isActive
+            ? '<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">ACTIVE</span>'
+            : '<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">INACTIVE</span>';
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2 px-3 text-slate-500 font-mono-num">${idx + 1}</td>
+              <td class="py-2 px-3 font-mono-num font-bold text-blue-900 whitespace-nowrap">${escapeHtml(r.vehicleNo)}</td>
+              <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-100">${escapeHtml(r.site)}</span></td>
+              <td class="py-2 px-3 whitespace-nowrap">${badge}</td>
+              <td class="py-2 px-3 font-semibold ${r.isActive ? 'text-slate-900' : 'text-slate-400'} whitespace-nowrap">${escapeHtml(r.drvText)}</td>
+              <td class="py-2 px-3 font-mono-num whitespace-nowrap">${escapeHtml(r.sinceText)}</td>
+              <td class="py-2 px-3 whitespace-nowrap no-print">
+                <div class="flex gap-1.5">
+                  <button type="button" data-veh-edit="${escapeHtml(r.vehicleNo)}" data-duty-id="${escapeHtml(r.dutyId)}" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold">Edit</button>
+                  ${!r.isActive ? `<button type="button" data-veh-act="${escapeHtml(r.vehicleNo)}" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Veh Active</button>` : ''}
+                  ${r.isActive ? `<button type="button" data-veh-inact="${escapeHtml(r.vehicleNo)}" data-drv-id="${escapeHtml(r.driverId)}" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Veh Inactive</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderDailyMatrix() {
+        const ym = document.getElementById('dailyMonthInput').value || selectedDate.slice(0, 7);
+        const siteFilter = document.getElementById('dailySiteFilter').value || 'ALL';
+        const vehFilter = document.getElementById('dailyVehicleFilter').value || 'ALL';
+        const q = (document.getElementById('dailySearch').value || '').trim().toLowerCase();
+        const container = document.getElementById('dailyMatrixContainer');
+        const days = getDaysInMonth(ym);
+
+        const filteredVehicles = masterVehicles.filter(v => {
+          if (siteFilter !== 'ALL' && v.site !== siteFilter) return false;
+          if (vehFilter !== 'ALL' && v.vehicleNo !== vehFilter) return false;
+          if (q) {
+            const anyDriverMatches = duties.some(d => {
+              if (cleanVehNo(d.vehicleNo) !== v.vehicleNo) return false;
+              const drv = drivers.find(x => x.id === d.driverId);
+              const hay = `${v.vehicleNo} ${v.site} ${drv ? drv.uniqueId : ''} ${drv ? drv.name : ''}`.toLowerCase();
+              return hay.includes(q);
+            });
+            if (!v.vehicleNo.toLowerCase().includes(q) && !v.site.toLowerCase().includes(q) && !anyDriverMatches) return false;
+          }
+          return true;
+        });
+
+        if (!filteredVehicles.length) {
+          container.innerHTML = '<div class="p-8 text-center text-xs text-slate-500">No vehicle attendance data yet. Add master vehicles and activate duties.</div>';
+          return;
+        }
+
+        const dayHeaders = days.map(dStr => {
+          const dayNum = dStr.slice(8, 10);
+          return `<th class="py-2 px-1.5 font-bold font-mono-num text-center text-[11px] whitespace-nowrap border-l border-slate-200">${dayNum}</th>`;
+        }).join('');
+
+        const bodyRows = filteredVehicles.map((v, idx) => {
+          let presentCount = 0;
+          const dayCells = days.map(dStr => {
+            const info = getVehicleDutyOnDate(v.vehicleNo, dStr);
+            if (info) {
+              presentCount++;
+              const titleText = `${v.vehicleNo} | ${dStr} | ${info.driver ? info.driver.name : 'Active'}`;
+              return `<td title="${escapeHtml(titleText)}" class="py-1.5 px-1.5 text-center font-bold font-mono-num text-xs bg-emerald-50 text-emerald-700 border-l border-slate-100">P</td>`;
+            }
+            return `<td title="${escapeHtml(v.vehicleNo)} | ${dStr} | Absent / Inactive" class="py-1.5 px-1.5 text-center font-semibold font-mono-num text-xs text-slate-400 border-l border-slate-100">A</td>`;
+          }).join('');
+
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2 px-2.5 text-slate-500 font-mono-num text-xs whitespace-nowrap">${idx + 1}</td>
+              <td class="py-2 px-2.5 font-mono-num font-bold text-blue-900 text-xs whitespace-nowrap">${escapeHtml(v.vehicleNo)}</td>
+              <td class="py-2 px-2.5 text-xs whitespace-nowrap">${escapeHtml(v.site)}</td>
+              <td class="py-2 px-2.5 font-mono-num font-bold text-xs text-center whitespace-nowrap">${presentCount}</td>
+              ${dayCells}
+            </tr>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/90 text-slate-700 border-b border-slate-200 uppercase text-[11px] tracking-wider">
+                <th class="py-2.5 px-2.5 font-bold whitespace-nowrap">#</th>
+                <th class="py-2.5 px-2.5 font-bold whitespace-nowrap">VEHICLE NO</th>
+                <th class="py-2.5 px-2.5 font-bold whitespace-nowrap">SITE</th>
+                <th class="py-2.5 px-2.5 font-bold text-center whitespace-nowrap">DAYS</th>
+                ${dayHeaders}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">${bodyRows}</tbody>
+          </table>
+        `;
+      }
+
+      function buildVehicleWiseMonthlyRows(ym, siteFilter, searchText) {
+        const days = getDaysInMonth(ym);
+        const q = String(searchText || '').trim().toLowerCase();
+        const rows = [];
+
+        masterVehicles.forEach(v => {
+          if (siteFilter && siteFilter !== 'ALL' && v.site !== siteFilter) return;
+
+          const driverDayMap = new Map();
+          days.forEach(dStr => {
+            const info = getVehicleDutyOnDate(v.vehicleNo, dStr);
+            if (info && info.driver) {
+              const drvId = info.driver.id;
+              if (!driverDayMap.has(drvId)) {
+                driverDayMap.set(drvId, { driver: info.driver, workingDays: 0 });
+              }
+              driverDayMap.get(drvId).workingDays += 1;
+            }
+          });
+
+          if (!driverDayMap.size) {
+            const rowObj = {
+              vehicleNo: v.vehicleNo,
+              driverId: 'NO DRIVER ASSIGNED',
+              driverName: 'NO DRIVER ASSIGNED',
+              workingDays: 0,
+              accountNo: '',
+              ifscCode: '',
+              accountHolder: '',
+              site: v.site,
+              advance: 0,
+              penaltyReason: ''
+            };
+            if (!q || Object.values(rowObj).some(val => String(val).toLowerCase().includes(q))) {
+              rows.push(rowObj);
+            }
+          } else {
+            driverDayMap.forEach(entry => {
+              const drv = entry.driver;
+              const fin = getDriverMonthlyFinancials(drv, ym);
+              const rowObj = {
+                vehicleNo: v.vehicleNo,
+                driverId: drv.uniqueId,
+                driverName: drv.name,
+                workingDays: entry.workingDays,
+                accountNo: drv.accountNo || '',
+                ifscCode: drv.ifscCode || '',
+                accountHolder: drv.accountHolder || drv.name,
+                site: v.site,
+                advance: fin.advance,
+                penaltyReason: fin.reason
+              };
+              if (!q || Object.values(rowObj).some(val => String(val).toLowerCase().includes(q))) {
+                rows.push(rowObj);
+              }
+            });
+          }
+        });
+
+        return rows;
+      }
+
+      function renderMonthlyTable() {
+        const ym = document.getElementById('monthlyMonthInput').value || selectedDate.slice(0, 7);
+        const siteFilter = document.getElementById('monthlySiteFilter').value || 'ALL';
+        const q = document.getElementById('monthlySearch').value || '';
+        const rows = buildVehicleWiseMonthlyRows(ym, siteFilter, q);
+        const tbody = document.getElementById('monthlyTableBody');
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="11" class="py-8 text-center text-slate-500">No vehicle attendance records yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+          const isUnassigned = r.workingDays === 0 && r.driverId === 'NO DRIVER ASSIGNED';
+          return `
+            <tr class="hover:bg-slate-50/80 ${isUnassigned ? 'bg-slate-50/60' : ''}">
+              <td class="py-2 px-3 text-slate-500 font-mono-num">${idx + 1}</td>
+              <td class="py-2 px-3 font-mono-num font-bold text-blue-900 whitespace-nowrap">${escapeHtml(r.vehicleNo)}</td>
+              <td class="py-2 px-3 font-mono-num whitespace-nowrap ${isUnassigned ? 'text-slate-400 font-semibold' : 'font-bold text-slate-800'}">${escapeHtml(r.driverId)}</td>
+              <td class="py-2 px-3 whitespace-nowrap ${isUnassigned ? 'text-slate-400' : 'font-semibold text-slate-900'}">${escapeHtml(r.driverName)}</td>
+              <td class="py-2 px-3 font-mono-num font-bold whitespace-nowrap">${r.workingDays}</td>
+              <td class="py-2 px-3 font-mono-num whitespace-nowrap">${escapeHtml(r.accountNo || '—')}</td>
+              <td class="py-2 px-3 font-mono-num whitespace-nowrap">${escapeHtml(r.ifscCode || '—')}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${escapeHtml(r.accountHolder || '—')}</td>
+              <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-100">${escapeHtml(r.site)}</span></td>
+              <td class="py-2 px-3 font-mono-num whitespace-nowrap">${r.advance}</td>
+              <td class="py-2 px-3 max-w-[220px] truncate" title="${escapeHtml(r.penaltyReason || '')}">${escapeHtml(r.penaltyReason || '—')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderSiteMasterList() {
+        const box = document.getElementById('siteMasterListBox');
+        if (!box) return;
+        box.innerHTML = sites.map(s => {
+          const vehCount = masterVehicles.filter(v => v.site === s).length;
+          const canRemove = sites.length > 1;
+          return `
+            <div class="flex items-center justify-between px-4 py-2.5 text-xs">
+              <div>
+                <span class="font-bold text-slate-900">${escapeHtml(s)}</span>
+                <span class="ml-2 text-slate-500 font-mono-num">(${vehCount} vehicles)</span>
+              </div>
+              ${canRemove
+                ? `<button type="button" data-remove-site="${escapeHtml(s)}" class="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold">Remove</button>`
+                : `<span class="text-[11px] text-slate-400 font-semibold">Primary Site</span>`
+              }
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderMasterVehicleList() {
+        const box = document.getElementById('masterVehicleListBox');
+        if (!box) return;
+        const q = cleanVehNo(document.getElementById('vehicleMasterSearch').value || '');
+        const list = masterVehicles.filter(v => !q || v.vehicleNo.includes(q) || v.site.includes(q));
+        if (!list.length) {
+          box.innerHTML = '<div class="p-4 text-xs text-slate-500 text-center">No vehicles added yet.</div>';
+          return;
+        }
+        box.innerHTML = list.map(v => {
+          const siteOptions = sites.map(s =>
+            `<option value="${escapeHtml(s)}" ${s === v.site ? 'selected' : ''}>${escapeHtml(s)}</option>`
+          ).join('');
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+              <span class="font-mono-num font-bold text-blue-900">${escapeHtml(v.vehicleNo)}</span>
+              <div class="flex items-center gap-2">
+                <select data-veh-site-change="${escapeHtml(v.vehicleNo)}" class="border border-slate-300 rounded px-2 py-1 text-xs bg-white font-semibold">
+                  ${siteOptions}
+                </select>
+                <button type="button" data-del-veh="${escapeHtml(v.vehicleNo)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold">Del</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        populateSiteFilters();
+        populateDailyVehicleFilter();
+        renderStats();
+        renderMasterTable();
+        renderVehicleDutyTable();
+        renderDailyMatrix();
+        renderMonthlyTable();
+        renderSiteMasterList();
+        renderMasterVehicleList();
+      }
+
+      function openEditVehicleDutyModal(vehNo, dutyId) {
+        const cleanV = cleanVehNo(vehNo);
+        const vehObj = masterVehicles.find(v => v.vehicleNo === cleanV);
+        if (!vehObj) return;
+
+        const dutyDate = document.getElementById('vehDutyDateInput').value || selectedDate;
+        const activeInfo = getVehicleDutyOnDate(cleanV, dutyDate);
+        const dutyObj = (dutyId && duties.find(d => d.id === dutyId)) || (activeInfo ? activeInfo.duty : null);
+
+        document.getElementById('editVehOriginalNo').value = cleanV;
+        document.getElementById('editDutyId').value = dutyObj ? dutyObj.id : '';
+        document.getElementById('editVehNoInput').value = cleanV;
+
+        const siteSel = document.getElementById('editVehSiteSelect');
+        siteSel.innerHTML = sites.map(s =>
+          `<option value="${escapeHtml(s)}" ${s === vehObj.site ? 'selected' : ''}>${escapeHtml(s)}</option>`
+        ).join('');
+
+        const dutyBox = document.getElementById('editDutyFieldsBox');
+        const drvSel = document.getElementById('editDutyDriverSelect');
+        const fromInput = document.getElementById('editDutyFromDate');
+
+        if (dutyObj) {
+          dutyBox.classList.remove('hidden');
+          drvSel.innerHTML = drivers.map(d =>
+            `<option value="${escapeHtml(d.id)}" ${d.id === dutyObj.driverId ? 'selected' : ''}>${escapeHtml(d.uniqueId)} — ${escapeHtml(d.name)}</option>`
+          ).join('');
+          fromInput.value = dutyObj.fromDate || dutyDate;
+        } else {
+          dutyBox.classList.add('hidden');
+          drvSel.innerHTML = '';
+          fromInput.value = '';
+        }
+
+        checkEditVehicleDutyConflicts();
+        openModal('editVehicleDutyModal');
+      }
+
+      function checkEditVehicleDutyConflicts() {
+        const origVeh = cleanVehNo(document.getElementById('editVehOriginalNo').value);
+        const nextVeh = cleanVehNo(document.getElementById('editVehNoInput').value);
+        const dutyId = document.getElementById('editDutyId').value;
+        const hasDuty = Boolean(dutyId);
+        const driverId = hasDuty ? document.getElementById('editDutyDriverSelect').value : '';
+        const fromDate = hasDuty ? document.getElementById('editDutyFromDate').value : '';
+
+        const alertBox = document.getElementById('editVehConflictAlert');
+        const submitBtn = document.getElementById('editVehSubmitBtn');
+
+        if (!nextVeh) {
+          alertBox.classList.add('hidden');
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+          return;
+        }
+
+        if (nextVeh !== origVeh && masterVehicles.some(v => v.vehicleNo === nextVeh)) {
+          alertBox.innerHTML = `<strong>Duplicate Vehicle:</strong> Vehicle <strong>${escapeHtml(nextVeh)}</strong> already exists in Master Vehicles.`;
+          alertBox.classList.remove('hidden');
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          return;
+        }
+
+        if (hasDuty && driverId && fromDate) {
+          const vehConflict = findVehicleConflict(nextVeh, fromDate, driverId, dutyId);
+          const drvConflict = findDriverConflict(driverId, fromDate, nextVeh, dutyId);
+          const drvObj = drivers.find(d => d.id === driverId);
+
+          if (vehConflict) {
+            const who = vehConflict.driver ? `${vehConflict.driver.uniqueId} (${vehConflict.driver.name})` : 'Another Driver';
+            const endInfo = vehConflict.duty.toDate ? `until ${vehConflict.duty.toDate}` : 'currently ACTIVE';
+            alertBox.innerHTML = `<strong>Vehicle Conflict:</strong> Vehicle <strong>${escapeHtml(nextVeh)}</strong> already has <strong>${escapeHtml(who)}</strong> assigned (${escapeHtml(vehConflict.duty.fromDate)} &rarr; ${escapeHtml(endInfo)}).`;
+            alertBox.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            return;
+          }
+
+          if (drvConflict) {
+            const drvLabel = drvObj ? `${drvObj.uniqueId} (${drvObj.name})` : 'Selected driver';
+            const endInfo = drvConflict.toDate ? `until ${drvConflict.toDate}` : 'currently ACTIVE';
+            alertBox.innerHTML = `<strong>Driver Conflict:</strong> <strong>${escapeHtml(drvLabel)}</strong> is already active on <strong>${escapeHtml(drvConflict.vehicleNo)}</strong> (${escapeHtml(drvConflict.fromDate)} &rarr; ${escapeHtml(endInfo)}).`;
+            alertBox.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            return;
+          }
+        }
+
+        alertBox.classList.add('hidden');
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+
+      function handleEditVehicleDutySubmit(e) {
+        e.preventDefault();
+        const origVeh = cleanVehNo(document.getElementById('editVehOriginalNo').value);
+        const nextVeh = cleanVehNo(document.getElementById('editVehNoInput').value);
+        const nextSite = cleanSiteName(document.getElementById('editVehSiteSelect').value) || sites[0] || 'NEELACHAL';
+        const dutyId = document.getElementById('editDutyId').value;
+
+        if (!nextVeh) {
+          showToast('Vehicle No is required.');
+          return;
+        }
+
+        if (nextVeh !== origVeh && masterVehicles.some(v => v.vehicleNo === nextVeh)) {
+          checkEditVehicleDutyConflicts();
+          showToast(`Vehicle ${nextVeh} already exists.`);
+          return;
+        }
+
+        const vehIdx = masterVehicles.findIndex(v => v.vehicleNo === origVeh);
+        if (vehIdx !== -1) {
+          masterVehicles[vehIdx] = {
+            ...masterVehicles[vehIdx],
+            vehicleNo: nextVeh,
+            site: nextSite
+          };
+          masterVehicles.sort((a, b) => a.vehicleNo.localeCompare(b.vehicleNo));
+        }
+
+        if (nextVeh !== origVeh) {
+          duties.forEach(d => {
+            if (cleanVehNo(d.vehicleNo) === origVeh) {
+              d.vehicleNo = nextVeh;
+            }
+          });
+        }
+
+        if (dutyId) {
+          const nextDriverId = document.getElementById('editDutyDriverSelect').value;
+          const nextFromDate = document.getElementById('editDutyFromDate').value;
+          if (!nextDriverId || !nextFromDate) {
+            showToast('Driver and Active Since date are required.');
+            return;
+          }
+          const vehConflict = findVehicleConflict(nextVeh, nextFromDate, nextDriverId, dutyId);
+          if (vehConflict) {
+            checkEditVehicleDutyConflicts();
+            showToast(`Vehicle ${nextVeh} conflict with another duty.`);
+            return;
+          }
+          const drvConflict = findDriverConflict(nextDriverId, nextFromDate, nextVeh, dutyId);
+          if (drvConflict) {
+            checkEditVehicleDutyConflicts();
+            showToast(`Driver is already active on ${drvConflict.vehicleNo}.`);
+            return;
+          }
+
+          const dIdx = duties.findIndex(d => d.id === dutyId);
+          if (dIdx !== -1) {
+            duties[dIdx] = {
+              ...duties[dIdx],
+              vehicleNo: nextVeh,
+              driverId: nextDriverId,
+              fromDate: nextFromDate,
+              toDate: duties[dIdx].toDate && duties[dIdx].toDate < nextFromDate ? nextFromDate : duties[dIdx].toDate
+            };
+          }
+        }
+
+        saveState();
+        renderAll();
+        closeModal('editVehicleDutyModal');
+        showToast(`Updated ${nextVeh}.`);
+      }
+
+      function openDriverModal(driverId) {
+        const form = document.getElementById('driverForm');
+        form.reset();
+        document.getElementById('fSameHolder').checked = true;
+        populateSiteFilters();
+
+        if (driverId) {
+          const d = drivers.find(x => x.id === driverId);
+          if (!d) return;
+          document.getElementById('driverModalTitle').textContent = 'Edit Driver';
+          document.getElementById('editingDriverId').value = d.id;
+          document.getElementById('fUniqueId').value = d.uniqueId;
+          document.getElementById('fName').value = d.name;
+          document.getElementById('fDlNo').value = d.dlNo || '';
+          document.getElementById('fPhone').value = d.phone || '';
+          document.getElementById('fDefaultSite').value = d.defaultSite || sites[0] || 'NEELACHAL';
+          document.getElementById('fAccountNo').value = d.accountNo || '';
+          document.getElementById('fIfsc').value = d.ifscCode || '';
+          document.getElementById('fHolder').value = d.accountHolder || d.name;
+          document.getElementById('fAdvance').value = Number(d.advance) || 0;
+          document.getElementById('fPenalty').value = Number(d.penalty) || 0;
+          document.getElementById('fPenaltyReason').value = d.penaltyReason || '';
+          document.getElementById('fSameHolder').checked =
+            (d.accountHolder || '').trim().toUpperCase() === (d.name || '').trim().toUpperCase();
+        } else {
+          document.getElementById('driverModalTitle').textContent = 'Add New Driver';
+          document.getElementById('editingDriverId').value = '';
+          document.getElementById('fUniqueId').value = getNextUniqueId(drivers);
+          document.getElementById('fDefaultSite').value = sites[0] || 'NEELACHAL';
+        }
+        openModal('driverModal');
+      }
+
+      function handleDriverFormSubmit(e) {
+        e.preventDefault();
+        const editingId = document.getElementById('editingDriverId').value.trim();
+        const uniqueId = document.getElementById('fUniqueId').value.trim().toUpperCase();
+        const name = document.getElementById('fName').value.trim().toUpperCase();
+        const dlNo = document.getElementById('fDlNo').value.trim().toUpperCase();
+        const phone = document.getElementById('fPhone').value.trim();
+        const defaultSite = cleanSiteName(document.getElementById('fDefaultSite').value) || sites[0] || 'NEELACHAL';
+        const accountNo = document.getElementById('fAccountNo').value.trim();
+        const ifscCode = document.getElementById('fIfsc').value.trim().toUpperCase();
+        const sameHolder = document.getElementById('fSameHolder').checked;
+        const holderRaw = document.getElementById('fHolder').value.trim().toUpperCase();
+        const accountHolder = sameHolder ? name : (holderRaw || name);
+        const advance = Number(document.getElementById('fAdvance').value) || 0;
+        const penalty = Number(document.getElementById('fPenalty').value) || 0;
+        const penaltyReason = document.getElementById('fPenaltyReason').value.trim();
+
+        if (!uniqueId || !name) {
+          showToast('Driver ID and Name are required.');
+          return;
+        }
+
+        const duplicateId = drivers.find(d => d.uniqueId.toUpperCase() === uniqueId && d.id !== editingId);
+        if (duplicateId) {
+          showToast(`Driver ID ${uniqueId} already exists.`);
+          return;
+        }
+
+        if (editingId) {
+          const idx = drivers.findIndex(d => d.id === editingId);
+          if (idx !== -1) {
+            drivers[idx] = {
+              ...drivers[idx],
+              uniqueId,
+              name,
+              dlNo,
+              phone,
+              defaultSite,
+              accountNo,
+              ifscCode,
+              accountHolder,
+              advance,
+              penalty,
+              penaltyReason
+            };
+          }
+          showToast('Driver updated.');
+        } else {
+          drivers.push({
+            id: 'drv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            uniqueId,
+            name,
+            dlNo,
+            phone,
+            defaultSite,
+            accountNo,
+            ifscCode,
+            accountHolder,
+            advance,
+            penalty,
+            penaltyReason
+          });
+          showToast(`Driver ${uniqueId} added.`);
+        }
+
+        saveState();
+        renderAll();
+        closeModal('driverModal');
+      }
+
+      function openVehActivateModal(presetVehicleNo, presetDriverId) {
+        const cleanV = cleanVehNo(presetVehicleNo);
+        const chosenVeh = cleanV || (masterVehicles[0] ? masterVehicles[0].vehicleNo : '');
+        const chosenDrv = presetDriverId || (drivers[0] ? drivers[0].id : '');
+
+        document.getElementById('actVehicleValue').value = chosenVeh;
+        document.getElementById('actVehPickerLabel').textContent = chosenVeh || '-- Select Vehicle --';
+        document.getElementById('actVehicleSearch').value = '';
+        document.getElementById('actVehPickerMenu').classList.add('hidden');
+
+        const drvObj = drivers.find(d => d.id === chosenDrv);
+        document.getElementById('actDriverValue').value = drvObj ? drvObj.id : '';
+        document.getElementById('actDrvPickerLabel').textContent = drvObj ? `${drvObj.uniqueId} — ${drvObj.name}` : '-- Select Driver --';
+        document.getElementById('actDriverSearch').value = '';
+        document.getElementById('actDrvPickerMenu').classList.add('hidden');
+
+        document.getElementById('actFromDate').value = selectedDate || new Date().toISOString().slice(0, 10);
+
+        renderActVehiclePickerList();
+        renderActDriverPickerList();
+        checkActivateConflicts();
+        openModal('activateModal');
+      }
+
+      function handleActivateSubmit(e) {
+        e.preventDefault();
+        const veh = cleanVehNo(document.getElementById('actVehicleValue').value);
+        const driverId = document.getElementById('actDriverValue').value;
+        const fromDate = document.getElementById('actFromDate').value;
+
+        if (!veh) {
+          showToast('Please select a Vehicle No.');
+          return;
+        }
+        if (!driverId) {
+          showToast('Please select a Driver.');
+          return;
+        }
+        if (!fromDate) {
+          showToast('Please select Active From Date.');
+          return;
+        }
+
+        if (!masterVehicles.some(v => v.vehicleNo === veh)) {
+          masterVehicles.push({ vehicleNo: veh, site: sites[0] || 'NEELACHAL' });
+          masterVehicles.sort((a, b) => a.vehicleNo.localeCompare(b.vehicleNo));
+        }
+
+        const vehConflict = findVehicleConflict(veh, fromDate, driverId);
+        if (vehConflict) {
+          checkActivateConflicts();
+          showToast(`Vehicle ${veh} is already active! Mark it inactive first.`);
+          return;
+        }
+
+        const drvConflict = findDriverConflict(driverId, fromDate, veh);
+        if (drvConflict) {
+          checkActivateConflicts();
+          showToast(`Driver is already active on ${drvConflict.vehicleNo}! Mark that vehicle inactive first.`);
+          return;
+        }
+
+        duties.push({
+          id: 'duty_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          driverId,
+          vehicleNo: veh,
+          fromDate,
+          toDate: null
+        });
+
+        saveState();
+        renderAll();
+        closeModal('activateModal');
+        showToast(`Vehicle ${veh} activated from ${fromDate}.`);
+      }
+
+      function openVehInactiveModal(presetVehicleNo, presetDriverId) {
+        const vehSel = document.getElementById('inactVehSelect');
+        const drvSel = document.getElementById('inactDriverSelect');
+        const dateInput = document.getElementById('inactToDate');
+        const checkDate = selectedDate || new Date().toISOString().slice(0, 10);
+
+        const activeEntries = [];
+        masterVehicles.forEach(v => {
+          const info = getVehicleDutyOnDate(v.vehicleNo, checkDate);
+          if (info && info.driver) {
+            activeEntries.push({
+              vehicleNo: v.vehicleNo,
+              driverId: info.driver.id,
+              driverLabel: `${info.driver.uniqueId} — ${info.driver.name}`
+            });
+          }
+        });
+
+        if (!activeEntries.length) {
+          showToast('No vehicles are currently active on selected date.');
+          return;
+        }
+
+        vehSel.innerHTML = activeEntries.map(e =>
+          `<option value="${escapeHtml(e.vehicleNo)}" data-drv-id="${escapeHtml(e.driverId)}">${escapeHtml(e.vehicleNo)}</option>`
+        ).join('');
+
+        drvSel.innerHTML = drivers.map(d =>
+          `<option value="${escapeHtml(d.id)}">${escapeHtml(d.uniqueId)} — ${escapeHtml(d.name)}</option>`
+        ).join('');
+
+        const matched = activeEntries.find(e =>
+          (presetVehicleNo && cleanVehNo(presetVehicleNo) === e.vehicleNo) ||
+          (presetDriverId && presetDriverId === e.driverId)
+        ) || activeEntries[0];
+
+        vehSel.value = matched.vehicleNo;
+        drvSel.value = matched.driverId;
+        dateInput.value = checkDate;
+        openModal('inactiveModal');
+      }
+
+      function handleInactiveSubmit(e) {
+        e.preventDefault();
+        const veh = cleanVehNo(document.getElementById('inactVehSelect').value);
+        const driverId = document.getElementById('inactDriverSelect').value;
+        const toDate = document.getElementById('inactToDate').value;
+
+        if (!veh || !toDate) {
+          showToast('Vehicle and Inactive Date are required.');
+          return;
+        }
+
+        let closedAny = false;
+        duties.forEach(d => {
+          if (cleanVehNo(d.vehicleNo) === veh && (!d.toDate || d.toDate >= toDate)) {
+            if (driverId && d.driverId !== driverId && closedAny) return;
+            d.toDate = toDate < d.fromDate ? d.fromDate : toDate;
+            closedAny = true;
+          }
+        });
+
+        if (!closedAny) {
+          duties.forEach(d => {
+            if (cleanVehNo(d.vehicleNo) === veh && !d.toDate) {
+              d.toDate = toDate < d.fromDate ? d.fromDate : toDate;
+              closedAny = true;
+            }
+          });
+        }
+
+        saveState();
+        renderAll();
+        closeModal('inactiveModal');
+        showToast(`Vehicle ${veh} marked inactive effective ${toDate}.`);
+      }
+
+      function openPenaltyModal(presetDriverId) {
+        populateSiteFilters();
+        document.getElementById('penDriverSearch').value = '';
+        document.getElementById('penDate').value = selectedDate || new Date().toISOString().slice(0, 10);
+        document.getElementById('penAmount').value = '';
+        document.getElementById('penReason').value = '';
+        document.getElementById('penType').value = 'PENALTY';
+        populatePenaltyDriverSelect('', presetDriverId);
+        renderPenaltyHistory();
+        openModal('penaltyModal');
+      }
+
+      function populatePenaltyDriverSelect(query, selectedId) {
+        const q = String(query || '').trim().toLowerCase();
+        const sel = document.getElementById('penDriverSelect');
+        const list = drivers.filter(d =>
+          !q || d.uniqueId.toLowerCase().includes(q) || d.name.toLowerCase().includes(q)
+        );
+        sel.innerHTML = list.map(d =>
+          `<option value="${escapeHtml(d.id)}">${escapeHtml(d.uniqueId)} — ${escapeHtml(d.name)}</option>`
+        ).join('');
+        if (selectedId && list.some(d => d.id === selectedId)) {
+          sel.value = selectedId;
+        }
+      }
+
+      function renderPenaltyHistory() {
+        const ym = (document.getElementById('penDate').value || selectedDate).slice(0, 7);
+        document.getElementById('penHistoryTitle').textContent = `Ledger Entries (${ym})`;
+        const box = document.getElementById('penHistoryBox');
+        const items = penalties.filter(p => String(p.date || '').startsWith(ym));
+
+        if (!items.length) {
+          box.innerHTML = '<div class="p-3 text-xs text-slate-500 text-center">No penalty or advance entries for this month.</div>';
+          return;
+        }
+
+        box.innerHTML = items.map(p => {
+          const drv = drivers.find(d => d.id === p.driverId);
+          const drvLabel = drv ? `${drv.uniqueId} — ${drv.name}` : p.driverId;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+              <div>
+                <div class="font-bold text-slate-800">${escapeHtml(drvLabel)} <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">${escapeHtml(p.type || 'PENALTY')}</span></div>
+                <div class="text-slate-500 font-mono-num">${escapeHtml(p.date)} &bull; &#8377;${Number(p.amount) || 0} &bull; <span class="font-sans">${escapeHtml(p.reason)}</span></div>
+              </div>
+              <button type="button" data-del-penalty="${escapeHtml(p.id)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold">Del</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function handlePenaltySubmit(e) {
+        e.preventDefault();
+        const driverId = document.getElementById('penDriverSelect').value;
+        const type = document.getElementById('penType').value || 'PENALTY';
+        const date = document.getElementById('penDate').value;
+        const amount = Number(document.getElementById('penAmount').value) || 0;
+        const reason = document.getElementById('penReason').value.trim();
+
+        if (!driverId || !date || amount <= 0 || !reason) {
+          showToast('Please fill all penalty/advance fields.');
+          return;
+        }
+
+        penalties.push({
+          id: 'pen_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          driverId,
+          type,
+          date,
+          amount,
+          reason
+        });
+
+        document.getElementById('penAmount').value = '';
+        document.getElementById('penReason').value = '';
+        saveState();
+        renderAll();
+        renderPenaltyHistory();
+        showToast(`${type} entry saved.`);
+      }
+
+      function downloadCsv(filename, csvText) {
+        const blob = new Blob(['\uFEFF' + csvText], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportMasterCsv() {
+        const checkDate = document.getElementById('masterCheckDate').value || selectedDate;
+        const list = getFilteredDrivers(checkDate);
+        const headers = [
+          'DRIVER ID', 'NAME', 'DL NO', 'PHONE', 'DEFAULT SITE',
+          'ACTIVE VEHICLE', 'ACCOUNT NO', 'IFSC CODE', 'ACCOUNT HOLDER NAME',
+          'ADVANCE', 'PENALTY', 'PENALTY REASON', 'DUTY STATUS'
+        ];
+        const lines = [headers.map(csvCell).join(',')];
+        list.forEach(d => {
+          const duty = getDutyOnDate(d.id, checkDate);
+          lines.push([
+            d.uniqueId,
+            d.name,
+            d.dlNo,
+            d.phone,
+            d.defaultSite || sites[0] || 'NEELACHAL',
+            duty ? duty.vehicleNo : '',
+            formatExcelAccountCell(d.accountNo),
+            d.ifscCode,
+            d.accountHolder || d.name,
+            Number(d.advance) || 0,
+            Number(d.penalty) || 0,
+            d.penaltyReason || '',
+            duty ? 'ACTIVE' : 'STANDBY'
+          ].map(csvCell).join(','));
+        });
+        downloadCsv(`KPS_Driver_Master_${checkDate}.csv`, lines.join('\r\n'));
+        showToast('Driver Master CSV exported.');
+      }
+
+      function exportDailyCsv() {
+        const ym = document.getElementById('dailyMonthInput').value || selectedDate.slice(0, 7);
+        const siteFilter = document.getElementById('dailySiteFilter').value || 'ALL';
+        const vehFilter = document.getElementById('dailyVehicleFilter').value || 'ALL';
+        const days = getDaysInMonth(ym);
+
+        const list = masterVehicles.filter(v => {
+          if (siteFilter !== 'ALL' && v.site !== siteFilter) return false;
+          if (vehFilter !== 'ALL' && v.vehicleNo !== vehFilter) return false;
+          return true;
+        });
+
+        const headers = ['VEHICLE NO', 'SITE', 'WORKING DAYS', ...days];
+        const lines = [headers.map(csvCell).join(',')];
+
+        list.forEach(v => {
+          let pDays = 0;
+          const marks = days.map(dStr => {
+            const active = Boolean(getVehicleDutyOnDate(v.vehicleNo, dStr));
+            if (active) pDays++;
+            return active ? 'P' : 'A';
+          });
+          lines.push([v.vehicleNo, v.site, pDays, ...marks].map(csvCell).join(','));
+        });
+
+        downloadCsv(`KPS_Daily_Attendance_${ym}.csv`, lines.join('\r\n'));
+        showToast('Daily Attendance CSV exported.');
+      }
+
+      function exportMonthlyCsv() {
+        const ym = document.getElementById('monthlyMonthInput').value || selectedDate.slice(0, 7);
+        const siteFilter = document.getElementById('monthlySiteFilter').value || 'ALL';
+        const q = document.getElementById('monthlySearch').value || '';
+        const rows = buildVehicleWiseMonthlyRows(ym, siteFilter, q);
+
+        const headers = [
+          'VEHICLE NO',
+          'DRIVER ID',
+          'DRIVER NAME',
+          'WORKING DAYS',
+          'ACCOUNT NO',
+          'IFSC CODE',
+          'ACCOUNT HOLDER NAME',
+          'SITE',
+          'ADVANCE',
+          'PENALTY REASON'
+        ];
+
+        const lines = [headers.map(csvCell).join(',')];
+        rows.forEach(r => {
+          lines.push([
+            r.vehicleNo,
+            r.driverId,
+            r.driverName,
+            r.workingDays,
+            formatExcelAccountCell(r.accountNo),
+            r.ifscCode,
+            r.accountHolder,
+            r.site,
+            r.advance,
+            r.penaltyReason
+          ].map(csvCell).join(','));
+        });
+
+        downloadCsv(`KPS_Vehicle_Monthly_Attendance_${ym}.csv`, lines.join('\r\n'));
+        showToast('Vehicle-Wise Monthly CSV exported.');
+      }
+
+      function switchTab(tabKey) {
+        const panels = {
+          master: 'panelMaster',
+          vehicles: 'panelVehicles',
+          daily: 'panelDaily',
+          monthly: 'panelMonthly',
+          sites: 'panelSites'
+        };
+        const buttons = {
+          master: 'tabBtnMaster',
+          vehicles: 'tabBtnVehicles',
+          daily: 'tabBtnDaily',
+          monthly: 'tabBtnMonthly',
+          sites: 'tabBtnSites'
+        };
+
+        Object.keys(panels).forEach(k => {
+          const panel = document.getElementById(panels[k]);
+          const btn = document.getElementById(buttons[k]);
+          if (!panel || !btn) return;
+          if (k === tabKey) {
+            panel.classList.remove('hidden');
+            btn.className = 'tab-switch w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition';
+          } else {
+            panel.classList.add('hidden');
+            btn.className = 'tab-switch w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition';
+          }
+        });
+        closeMobileSidebar();
+      }
+
+      function bindEvents() {
+        document.getElementById('btnMobileSidebar').addEventListener('click', toggleMobileSidebar);
+        document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+
+        document.querySelectorAll('.tab-switch').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchTab(btn.getAttribute('data-tab'));
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+          backdrop.addEventListener('click', e => {
+            if (e.target === backdrop) closeModal(backdrop.id);
+          });
+        });
+
+        document.getElementById('btnOpenAddDriver').addEventListener('click', () => openDriverModal(null));
+        document.getElementById('btnOpenVehicleMaster').addEventListener('click', () => {
+          populateSiteFilters();
+          renderMasterVehicleList();
+          openModal('vehicleModal');
+        });
+        document.getElementById('btnVehPanelAddMaster').addEventListener('click', () => {
+          populateSiteFilters();
+          renderMasterVehicleList();
+          openModal('vehicleModal');
+        });
+        document.getElementById('btnOpenVehActivateTop').addEventListener('click', () => openVehActivateModal('', ''));
+        document.getElementById('btnVehPanelActivate').addEventListener('click', () => openVehActivateModal('', ''));
+        document.getElementById('btnOpenVehInactiveTop').addEventListener('click', () => openVehInactiveModal('', ''));
+        document.getElementById('btnVehPanelInactive').addEventListener('click', () => openVehInactiveModal('', ''));
+        document.getElementById('btnOpenPenaltyTop').addEventListener('click', () => openPenaltyModal(''));
+        document.getElementById('btnOpenBulk').addEventListener('click', () => {
+          document.getElementById('bulkTextarea').value = '';
+          openModal('bulkModal');
+        });
+
+        document.getElementById('btnBackupJson').addEventListener('click', () => {
+          const payload = JSON.stringify({
+            exportedAt: new Date().toISOString(),
+            sites,
+            drivers,
+            duties,
+            masterVehicles,
+            penalties
+          }, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `KPS_Fleet_Backup_${selectedDate}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('JSON backup downloaded.');
+        });
+
+        document.getElementById('btnRestoreJson').addEventListener('click', () => {
+          document.getElementById('restoreFileInput').click();
+        });
+
+        document.getElementById('restoreFileInput').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const data = JSON.parse(String(ev.target.result || '{}'));
+              sites = normalizeSites(data.sites || DEFAULT_SITES);
+              masterVehicles = normalizeVehicles(data.masterVehicles || []);
+              drivers = Array.isArray(data.drivers) ? data.drivers : [];
+              duties = Array.isArray(data.duties) ? data.duties : [];
+              penalties = Array.isArray(data.penalties) ? data.penalties : [];
+              saveState();
+              renderAll();
+              showToast('Backup restored.');
+            } catch (err) {
+              showToast('Invalid JSON backup file.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnResetMaster').addEventListener('click', () => {
+          openConfirm('Clear all drivers, vehicles, duties, and penalty records to start completely blank?', () => {
+            sites = [...DEFAULT_SITES];
+            masterVehicles = [];
+            drivers = [];
+            duties = [];
+            penalties = [];
+            masterPage = 1;
+            saveState();
+            renderAll();
+            showToast('All history & records cleared.');
+          });
+        });
+
+        document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+          if (typeof pendingConfirmCallback === 'function') {
+            pendingConfirmCallback();
+          }
+          pendingConfirmCallback = null;
+          closeModal('confirmModal');
+        });
+
+        document.getElementById('driverForm').addEventListener('submit', handleDriverFormSubmit);
+        document.getElementById('fName').addEventListener('input', () => {
+          if (document.getElementById('fSameHolder').checked) {
+            document.getElementById('fHolder').value = document.getElementById('fName').value.toUpperCase();
+          }
+        });
+        document.getElementById('fSameHolder').addEventListener('change', () => {
+          if (document.getElementById('fSameHolder').checked) {
+            document.getElementById('fHolder').value = document.getElementById('fName').value.toUpperCase();
+          }
+        });
+
+        document.getElementById('masterTableBody').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+          const drvId = btn.getAttribute('data-driver-id');
+          if (action === 'veh-activate') openVehActivateModal('', drvId);
+          else if (action === 'veh-inactive') openVehInactiveModal(btn.getAttribute('data-vehicle-no') || '', drvId);
+          else if (action === 'penalty') openPenaltyModal(drvId);
+          else if (action === 'edit') openDriverModal(drvId);
+          else if (action === 'delete') {
+            const drv = drivers.find(x => x.id === drvId);
+            openConfirm(`Delete driver ${drv ? drv.uniqueId + ' (' + drv.name + ')' : drvId}?`, () => {
+              drivers = drivers.filter(x => x.id !== drvId);
+              duties = duties.filter(u => u.driverId !== drvId);
+              penalties = penalties.filter(p => p.driverId !== drvId);
+              saveState();
+              renderAll();
+              showToast('Driver deleted.');
+            });
+          }
+        });
+
+        ['masterSearch', 'masterSiteFilter', 'masterStatusFilter'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => { masterPage = 1; renderMasterTable(); });
+          document.getElementById(id).addEventListener('change', () => { masterPage = 1; renderMasterTable(); });
+        });
+        document.getElementById('masterCheckDate').addEventListener('change', e => {
+          selectedDate = e.target.value || selectedDate;
+          document.getElementById('vehDutyDateInput').value = selectedDate;
+          renderStats();
+          renderMasterTable();
+          renderVehicleDutyTable();
+        });
+        document.getElementById('masterPageSize').addEventListener('change', () => { masterPage = 1; renderMasterTable(); });
+        document.getElementById('masterPrevBtn').addEventListener('click', () => { masterPage--; renderMasterTable(); });
+        document.getElementById('masterNextBtn').addEventListener('click', () => { masterPage++; renderMasterTable(); });
+        document.getElementById('btnExportMasterCsv').addEventListener('click', exportMasterCsv);
+
+        document.getElementById('vehDutyDateInput').addEventListener('change', e => {
+          selectedDate = e.target.value || selectedDate;
+          document.getElementById('masterCheckDate').value = selectedDate;
+          renderStats();
+          renderVehicleDutyTable();
+          renderMasterTable();
+        });
+        ['vehDutySearch', 'vehDutySiteFilter', 'vehDutyStatusFilter'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderVehicleDutyTable);
+          document.getElementById(id).addEventListener('change', renderVehicleDutyTable);
+        });
+        document.getElementById('vehDutyTableBody').addEventListener('click', e => {
+          const editBtn = e.target.closest('button[data-veh-edit]');
+          if (editBtn) {
+            openEditVehicleDutyModal(editBtn.getAttribute('data-veh-edit'), editBtn.getAttribute('data-duty-id') || '');
+            return;
+          }
+          const actBtn = e.target.closest('button[data-veh-act]');
+          if (actBtn) {
+            openVehActivateModal(actBtn.getAttribute('data-veh-act'), '');
+            return;
+          }
+          const inactBtn = e.target.closest('button[data-veh-inact]');
+          if (inactBtn) {
+            openVehInactiveModal(inactBtn.getAttribute('data-veh-inact'), inactBtn.getAttribute('data-drv-id') || '');
+          }
+        });
+
+        ['editVehNoInput', 'editDutyDriverSelect', 'editDutyFromDate'].forEach(id => {
+          document.getElementById(id).addEventListener('input', checkEditVehicleDutyConflicts);
+          document.getElementById(id).addEventListener('change', checkEditVehicleDutyConflicts);
+        });
+        document.getElementById('editVehicleDutyForm').addEventListener('submit', handleEditVehicleDutySubmit);
+
+        document.getElementById('actVehPickerBtn').addEventListener('click', () => {
+          const menu = document.getElementById('actVehPickerMenu');
+          document.getElementById('actDrvPickerMenu').classList.add('hidden');
+          menu.classList.toggle('hidden');
+          if (!menu.classList.contains('hidden')) {
+            renderActVehiclePickerList();
+            document.getElementById('actVehicleSearch').focus();
+          }
+        });
+        document.getElementById('actVehicleSearch').addEventListener('input', renderActVehiclePickerList);
+        document.getElementById('actVehPickerList').addEventListener('click', e => {
+          const item = e.target.closest('button[data-pick-veh]');
+          if (!item) return;
+          const veh = cleanVehNo(item.getAttribute('data-pick-veh'));
+          document.getElementById('actVehicleValue').value = veh;
+          document.getElementById('actVehPickerLabel').textContent = veh;
+          document.getElementById('actVehPickerMenu').classList.add('hidden');
+          checkActivateConflicts();
+        });
+
+        document.getElementById('actDrvPickerBtn').addEventListener('click', () => {
+          const menu = document.getElementById('actDrvPickerMenu');
+          document.getElementById('actVehPickerMenu').classList.add('hidden');
+          menu.classList.toggle('hidden');
+          if (!menu.classList.contains('hidden')) {
+            renderActDriverPickerList();
+            document.getElementById('actDriverSearch').focus();
+          }
+        });
+        document.getElementById('actDriverSearch').addEventListener('input', renderActDriverPickerList);
+        document.getElementById('actDrvPickerList').addEventListener('click', e => {
+          const item = e.target.closest('button[data-pick-drv]');
+          if (!item) return;
+          const drvId = item.getAttribute('data-pick-drv');
+          const drv = drivers.find(d => d.id === drvId);
+          document.getElementById('actDriverValue').value = drvId;
+          document.getElementById('actDrvPickerLabel').textContent = drv ? `${drv.uniqueId} — ${drv.name}` : '-- Select Driver --';
+          document.getElementById('actDrvPickerMenu').classList.add('hidden');
+          checkActivateConflicts();
+        });
+
+        document.getElementById('actFromDate').addEventListener('change', () => {
+          renderActDriverPickerList();
+          checkActivateConflicts();
+        });
+        document.getElementById('activateForm').addEventListener('submit', handleActivateSubmit);
+
+        document.getElementById('inactVehSelect').addEventListener('change', e => {
+          const opt = e.target.options[e.target.selectedIndex];
+          const drvId = opt ? opt.getAttribute('data-drv-id') : '';
+          if (drvId) document.getElementById('inactDriverSelect').value = drvId;
+        });
+        document.getElementById('inactiveForm').addEventListener('submit', handleInactiveSubmit);
+
+        document.getElementById('addVehicleForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const veh = cleanVehNo(document.getElementById('newMasterVehicleInput').value);
+          const site = cleanSiteName(document.getElementById('newMasterVehicleSite').value) || sites[0] || 'NEELACHAL';
+          if (!veh) return;
+          if (masterVehicles.some(v => v.vehicleNo === veh)) {
+            showToast(`Vehicle ${veh} already exists in Master.`);
+            return;
+          }
+          masterVehicles.push({ vehicleNo: veh, site });
+          masterVehicles.sort((a, b) => a.vehicleNo.localeCompare(b.vehicleNo));
+          document.getElementById('newMasterVehicleInput').value = '';
+          saveState();
+          renderAll();
+          showToast(`Master vehicle ${veh} added.`);
+        });
+
+        document.getElementById('vehicleMasterSearch').addEventListener('input', renderMasterVehicleList);
+        document.getElementById('masterVehicleListBox').addEventListener('change', e => {
+          const sel = e.target.closest('select[data-veh-site-change]');
+          if (!sel) return;
+          const veh = cleanVehNo(sel.getAttribute('data-veh-site-change'));
+          const newSite = cleanSiteName(sel.value);
+          const obj = masterVehicles.find(v => v.vehicleNo === veh);
+          if (obj && newSite) {
+            obj.site = newSite;
+            saveState();
+            renderAll();
+            showToast(`${veh} site updated to ${newSite}.`);
+          }
+        });
+        document.getElementById('masterVehicleListBox').addEventListener('click', e => {
+          const delBtn = e.target.closest('button[data-del-veh]');
+          if (!delBtn) return;
+          const veh = cleanVehNo(delBtn.getAttribute('data-del-veh'));
+          openConfirm(`Remove master vehicle ${veh}?`, () => {
+            masterVehicles = masterVehicles.filter(v => v.vehicleNo !== veh);
+            duties = duties.filter(u => cleanVehNo(u.vehicleNo) !== veh);
+            saveState();
+            renderAll();
+            showToast(`Vehicle ${veh} removed.`);
+          });
+        });
+
+        document.getElementById('penDriverSearch').addEventListener('input', e => {
+          populatePenaltyDriverSelect(e.target.value, document.getElementById('penDriverSelect').value);
+        });
+        document.getElementById('penDate').addEventListener('change', renderPenaltyHistory);
+        document.getElementById('penaltyForm').addEventListener('submit', handlePenaltySubmit);
+        document.getElementById('penHistoryBox').addEventListener('click', e => {
+          const delBtn = e.target.closest('button[data-del-penalty]');
+          if (!delBtn) return;
+          const penId = delBtn.getAttribute('data-del-penalty');
+          penalties = penalties.filter(p => p.id !== penId);
+          saveState();
+          renderAll();
+          renderPenaltyHistory();
+          showToast('Ledger entry removed.');
+        });
+
+        document.getElementById('btnProcessBulk').addEventListener('click', () => {
+          const rawText = document.getElementById('bulkTextarea').value || '';
+          const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          if (!lines.length) {
+            showToast('Please paste driver lines first.');
+            return;
+          }
+          let addedCount = 0;
+          lines.forEach(line => {
+            const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+            const name = String(parts[0] || '').trim().toUpperCase();
+            if (!name) return;
+            const dlNo = String(parts[1] || '').trim().toUpperCase();
+            const phone = String(parts[2] || '').trim();
+            const accountNo = String(parts[3] || '').trim();
+            const ifscCode = String(parts[4] || '').trim().toUpperCase();
+            const holderRaw = String(parts[5] || '').trim().toUpperCase();
+            const siteRaw = cleanSiteName(parts[6] || '');
+            const finalSite = sites.includes(siteRaw) ? siteRaw : (sites[0] || 'NEELACHAL');
+
+            drivers.push({
+              id: 'drv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              uniqueId: getNextUniqueId(drivers),
+              name,
+              dlNo,
+              phone,
+              defaultSite: finalSite,
+              accountNo,
+              ifscCode,
+              accountHolder: holderRaw || name,
+              advance: 0,
+              penalty: 0,
+              penaltyReason: ''
+            });
+            addedCount++;
+          });
+          saveState();
+          renderAll();
+          closeModal('bulkModal');
+          showToast(`${addedCount} driver(s) imported.`);
+        });
+
+        ['dailyMonthInput', 'dailySiteFilter', 'dailyVehicleFilter', 'dailySearch'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderDailyMatrix);
+          document.getElementById(id).addEventListener('change', renderDailyMatrix);
+        });
+        document.getElementById('btnExportDailyCsv').addEventListener('click', exportDailyCsv);
+
+        ['monthlyMonthInput', 'monthlySiteFilter', 'monthlySearch'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderMonthlyTable);
+          document.getElementById(id).addEventListener('change', renderMonthlyTable);
+        });
+        document.getElementById('btnExportMonthlyCsv').addEventListener('click', exportMonthlyCsv);
+
+        document.getElementById('addSiteForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const newSite = cleanSiteName(document.getElementById('newSiteNameInput').value);
+          if (!newSite) return;
+          if (sites.includes(newSite)) {
+            showToast(`Site ${newSite} already exists.`);
+            return;
+          }
+          sites.push(newSite);
+          document.getElementById('newSiteNameInput').value = '';
+          saveState();
+          renderAll();
+          showToast(`Site ${newSite} added.`);
+        });
+
+        document.getElementById('siteMasterListBox').addEventListener('click', e => {
+          const remBtn = e.target.closest('button[data-remove-site]');
+          if (!remBtn) return;
+          const targetSite = cleanSiteName(remBtn.getAttribute('data-remove-site'));
+          if (sites.length <= 1) {
+            showToast('At least one site is required.');
+            return;
+          }
+          const remaining = sites.filter(s => s !== targetSite);
+          const fallbackSite = remaining[0];
+          openConfirm(`Remove site "${targetSite}"? All vehicles and drivers on "${targetSite}" will be reassigned to "${fallbackSite}".`, () => {
+            masterVehicles.forEach(v => {
+              if (v.site === targetSite) v.site = fallbackSite;
+            });
+            drivers.forEach(d => {
+              if (d.defaultSite === targetSite) d.defaultSite = fallbackSite;
+            });
+            sites = remaining;
+            saveState();
+            renderAll();
+            showToast(`Removed ${targetSite}; reassigned to ${fallbackSite}.`);
+          });
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const currentYm = todayStr.slice(0, 7);
+        selectedDate = todayStr;
+
+        document.getElementById('masterCheckDate').value = todayStr;
+        document.getElementById('vehDutyDateInput').value = todayStr;
+        document.getElementById('dailyMonthInput').value = currentYm;
+        document.getElementById('monthlyMonthInput').value = currentYm;
+
+        bindEvents();
+        switchTab('master');
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>

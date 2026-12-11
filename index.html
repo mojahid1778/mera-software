@@ -817,13 +817,13 @@
       const AUTH_URL = 'https://asijmwqmzlfgvcbvtxgz.supabase.co';
       const AUTH_KEY = 'sb_publishable_UY2EFj0fuzdZdD25FTM4tA_4rvA3g6J';
 
-      // Dedicated auth client using separate storageKey so existing kpsErpShell logic & storage stay intact
       const authClient = (window.supabase && typeof window.supabase.createClient === 'function')
         ? window.supabase.createClient(AUTH_URL, AUTH_KEY, {
             auth: {
               persistSession: true,
               autoRefreshToken: true,
               detectSessionInUrl: true,
+              flowType: 'implicit',
               storageKey: 'kps_erp_supabase_auth_session_v1'
             }
           })
@@ -832,15 +832,18 @@
       const authGate = document.getElementById('kpsAuthGate');
       const erpShell = document.getElementById('kpsErpShell');
       const loginForm = document.getElementById('kpsAuthLoginForm');
+      const recoveryForm = document.getElementById('kpsAuthRecoveryForm');
       const emailInput = document.getElementById('kpsAuthEmail');
       const passwordInput = document.getElementById('kpsAuthPassword');
+      const newPassInput = document.getElementById('kpsAuthNewPassword');
+      const confirmPassInput = document.getElementById('kpsAuthConfirmPassword');
       const submitBtn = document.getElementById('kpsAuthSubmitBtn');
+      const recoveryBtn = document.getElementById('kpsAuthRecoveryBtn');
+      const backToLoginBtn = document.getElementById('kpsAuthBackToLoginBtn');
       const errorBox = document.getElementById('kpsAuthError');
       const roleBadge = document.getElementById('kpsRoleBadge');
       const logoutBtn = document.getElementById('kpsLogoutBtn');
 
-      // Admin-only controls (Master Driver, Master Vehicle / Duty actions, Reset / Clear All)
-      // Normal user retains Attendance, Bulk CSV (upload/import), Backup, Restore, Export, Site Master
       const ADMIN_ONLY_SELECTORS = [
         '#btnOpenAddDriver',
         '#btnOpenVehicleMaster',
@@ -867,6 +870,64 @@
       ];
 
       let currentRole = 'user';
+      let isRecoveryMode = false;
+
+      function getUrlParamValue(name) {
+        const rawHash = (window.location.hash || '').replace(/^#/, '');
+        if (rawHash) {
+          const hp = new URLSearchParams(rawHash);
+          if (hp.has(name)) return hp.get(name);
+        }
+        const sp = new URLSearchParams(window.location.search || '');
+        if (sp.has(name)) return sp.get(name);
+        return '';
+      }
+
+      function isRecoveryLink() {
+        const typeVal = (getUrlParamValue('type') || '').toLowerCase();
+        const hasAccessToken = Boolean(getUrlParamValue('access_token'));
+        const hasRefreshToken = Boolean(getUrlParamValue('refresh_token'));
+        const hasCode = Boolean(getUrlParamValue('code'));
+        const hasTokenHash = Boolean(getUrlParamValue('token_hash'));
+        return typeVal === 'recovery' || hasAccessToken || hasRefreshToken || hasCode || hasTokenHash;
+      }
+
+      function getUrlAuthError() {
+        const errDesc = getUrlParamValue('error_description');
+        const errCode = getUrlParamValue('error_code');
+        const errMain = getUrlParamValue('error');
+        const msg = errDesc || errMain || errCode || '';
+        return msg ? decodeURIComponent(msg.replace(/\+/g, ' ')) : '';
+      }
+
+      function showError(msg) {
+        if (!errorBox) return;
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+      }
+
+      function clearError() {
+        if (!errorBox) return;
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+      }
+
+      function enterRecoveryMode() {
+        isRecoveryMode = true;
+        clearError();
+        authGate?.classList.remove('hidden');
+        erpShell?.classList.add('hidden');
+        loginForm?.classList.add('hidden');
+        recoveryForm?.classList.remove('hidden');
+      }
+
+      function exitRecoveryMode() {
+        isRecoveryMode = false;
+        recoveryForm?.classList.add('hidden');
+        loginForm?.classList.remove('hidden');
+        if (newPassInput) newPassInput.value = '';
+        if (confirmPassInput) confirmPassInput.value = '';
+      }
 
       function extractUserRole(user) {
         if (!user) return 'user';
@@ -897,7 +958,6 @@
           });
         });
 
-        // If a normal user is on Master Driver or Vehicle Duty tab, switch to Auto Daily Attendance
         if (!isAdmin) {
           const activeTabBtn = document.querySelector('.tab-switch.bg-blue-600');
           const activeTab = activeTabBtn ? activeTabBtn.getAttribute('data-tab') : '';
@@ -907,26 +967,17 @@
         }
       }
 
-      // Re-apply permissions whenever DOM updates (e.g., table re-renders)
       const observer = new MutationObserver(function () {
         if (erpShell && !erpShell.classList.contains('hidden')) {
           applyRolePermissions(currentRole);
         }
       });
 
-      function showError(msg) {
-        if (!errorBox) return;
-        errorBox.textContent = msg;
-        errorBox.classList.remove('hidden');
-      }
-
-      function clearError() {
-        if (!errorBox) return;
-        errorBox.textContent = '';
-        errorBox.classList.add('hidden');
-      }
-
       function setShellVisible(user) {
+        if (isRecoveryMode) {
+          enterRecoveryMode();
+          return;
+        }
         if (user) {
           currentRole = extractUserRole(user);
           authGate?.classList.add('hidden');
@@ -943,7 +994,6 @@
         }
       }
 
-      // Block restricted actions if a non-admin ever triggers them
       document.addEventListener('click', function (e) {
         if (currentRole === 'admin') return;
         const restrictedTarget = e.target.closest(ADMIN_ONLY_SELECTORS.join(','));
@@ -989,8 +1039,9 @@
             }
 
             if (passwordInput) passwordInput.value = '';
+            exitRecoveryMode();
             setShellVisible(data?.session?.user || null);
-          } catch (err) {
+          } catch (_err) {
             showError('Network ya auth error aaya. Dobara koshish karein.');
           } finally {
             if (submitBtn) {
@@ -1001,68 +1052,16 @@
         });
       }
 
-      if (logoutBtn) {
-        logoutBtn.addEventListener('click', async function () {
-          if (authClient) {
-            await authClient.auth.signOut();
-          }
-          setShellVisible(null);
-        });
-      }
-
-      const recoveryForm = document.getElementById('kpsAuthRecoveryForm');
-      const newPassInput = document.getElementById('kpsAuthNewPassword');
-      const confirmPassInput = document.getElementById('kpsAuthConfirmPassword');
-      const recoveryBtn = document.getElementById('kpsAuthRecoveryBtn');
-      const backToLoginBtn = document.getElementById('kpsAuthBackToLoginBtn');
-      let isRecoveryMode = false;
-
-      function enterRecoveryMode() {
-        isRecoveryMode = true;
-        clearError();
-        authGate?.classList.remove('hidden');
-        erpShell?.classList.add('hidden');
-        loginForm?.classList.add('hidden');
-        recoveryForm?.classList.remove('hidden');
-      }
-
-      function exitRecoveryMode(user) {
-        isRecoveryMode = false;
-        recoveryForm?.classList.add('hidden');
-        loginForm?.classList.remove('hidden');
-        if (newPassInput) newPassInput.value = '';
-        if (confirmPassInput) confirmPassInput.value = '';
-        setShellVisible(user || null);
-      }
-
-      function hasRecoveryParamsInUrl() {
-        const h = window.location.hash || '';
-        const s = window.location.search || '';
-        return (
-          h.includes('type=recovery') ||
-          h.includes('access_token=') ||
-          h.includes('error_code=') ||
-          h.includes('error=') ||
-          s.includes('type=recovery') ||
-          s.includes('code=') ||
-          s.includes('token_hash=')
-        );
-      }
-
-      function extractHashErrorMessage() {
-        const rawHash = (window.location.hash || '').replace(/^#/, '');
-        if (!rawHash) return '';
-        const params = new URLSearchParams(rawHash);
-        const desc = params.get('error_description') || params.get('error') || '';
-        return desc ? decodeURIComponent(desc.replace(/\+/g, ' ')) : '';
-      }
-
       if (backToLoginBtn) {
         backToLoginBtn.addEventListener('click', async function () {
           if (authClient) {
             await authClient.auth.signOut();
           }
-          exitRecoveryMode(null);
+          exitRecoveryMode();
+          if (window.location.hash || window.location.search) {
+            history.replaceState(null, '', window.location.pathname);
+          }
+          setShellVisible(null);
         });
       }
 
@@ -1094,15 +1093,27 @@
           }
 
           try {
+            // Ensure session is set if hash had access_token & refresh_token
+            const hashAt = getUrlParamValue('access_token');
+            const hashRt = getUrlParamValue('refresh_token');
+            if (hashAt && hashRt && typeof authClient.auth.setSession === 'function') {
+              await authClient.auth.setSession({
+                access_token: hashAt,
+                refresh_token: hashRt
+              });
+            }
+
             const { data, error } = await authClient.auth.updateUser({ password: p1 });
             if (error) {
-              showError(error.message || 'Password update nahi ho paya.');
+              showError(error.message || 'Password update nahi ho paya. Naya reset mail bhej kar try karein.');
               return;
             }
-            if (window.location.hash || window.location.search.includes('type=recovery')) {
+
+            if (window.location.hash || window.location.search) {
               history.replaceState(null, '', window.location.pathname);
             }
-            exitRecoveryMode(data?.user || null);
+            exitRecoveryMode();
+            setShellVisible(data?.user || null);
             alert('Password successfully update ho gaya hai!');
           } catch (_err) {
             showError('Network ya auth error aaya.');
@@ -1115,14 +1126,23 @@
         });
       }
 
-      // Register listener immediately so PASSWORD_RECOVERY fires even before DOMContentLoaded resolves
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', async function () {
+          exitRecoveryMode();
+          if (authClient) {
+            await authClient.auth.signOut();
+          }
+          setShellVisible(null);
+        });
+      }
+
       if (authClient) {
         authClient.auth.onAuthStateChange(function (event, session) {
           if (event === 'PASSWORD_RECOVERY') {
             enterRecoveryMode();
             return;
           }
-          if (event === 'SIGNED_IN' && hasRecoveryParamsInUrl() && session) {
+          if (isRecoveryLink() && session) {
             enterRecoveryMode();
             return;
           }
@@ -1132,66 +1152,70 @@
         });
       }
 
-      window.addEventListener('DOMContentLoaded', async function () {
+      async function bootstrapAuth() {
+        const urlErr = getUrlAuthError();
+        if (urlErr) {
+          exitRecoveryMode();
+          setShellVisible(null);
+          showError('Reset link error: ' + urlErr + ' (Naya password recovery mail bhej kar try karein.)');
+          return;
+        }
+
+        if (isRecoveryLink()) {
+          // Immediately show recovery form so ERP dashboard never flashes or blocks it
+          enterRecoveryMode();
+
+          if (!authClient) {
+            showError('Supabase SDK initialize nahi ho saka.');
+            return;
+          }
+
+          const code = getUrlParamValue('code');
+          const tokenHash = getUrlParamValue('token_hash');
+          const accessToken = getUrlParamValue('access_token');
+          const refreshToken = getUrlParamValue('refresh_token');
+
+          try {
+            if (code && typeof authClient.auth.exchangeCodeForSession === 'function') {
+              const { error } = await authClient.auth.exchangeCodeForSession(code);
+              if (error) showError('Link verification error: ' + error.message);
+            } else if (tokenHash && typeof authClient.auth.verifyOtp === 'function') {
+              const { error } = await authClient.auth.verifyOtp({
+                token_hash: tokenHash,
+                type: 'recovery'
+              });
+              if (error) showError('OTP verification error: ' + error.message);
+            } else if (accessToken && refreshToken && typeof authClient.auth.setSession === 'function') {
+              const { error } = await authClient.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken
+              });
+              if (error) showError('Session error: ' + error.message);
+            }
+          } catch (_e) {}
+
+          const { data } = await authClient.auth.getSession();
+          if (!data?.session) {
+            showError('Recovery session nahi mila. Link expire ho sakta hai — Supabase se naya "Send password recovery" mail bhejein.');
+          }
+          return;
+        }
+
         if (!authClient) {
           setShellVisible(null);
           showError('Supabase SDK initialize nahi ho saka.');
           return;
         }
 
-        const hashErr = extractHashErrorMessage();
-        const recoveryParamPresent = hasRecoveryParamsInUrl();
-
-        // If URL contains PKCE ?code=... or token_hash, exchange explicitly if needed
-        const searchParams = new URLSearchParams(window.location.search || '');
-        const pkceCode = searchParams.get('code');
-        const tokenHash = searchParams.get('token_hash');
-        const queryType = searchParams.get('type');
-
-        try {
-          if (pkceCode && typeof authClient.auth.exchangeCodeForSession === 'function') {
-            const { data: exData, error: exErr } = await authClient.auth.exchangeCodeForSession(pkceCode);
-            if (!exErr && exData?.session) {
-              enterRecoveryMode();
-              return;
-            }
-          } else if (tokenHash && queryType === 'recovery' && typeof authClient.auth.verifyOtp === 'function') {
-            const { data: otpData, error: otpErr } = await authClient.auth.verifyOtp({
-              token_hash: tokenHash,
-              type: 'recovery'
-            });
-            if (!otpErr && otpData?.session) {
-              enterRecoveryMode();
-              return;
-            }
-          }
-        } catch (_e) {}
-
         const { data } = await authClient.auth.getSession();
+        setShellVisible(data?.session?.user || null);
+      }
 
-        if (hashErr) {
-          setShellVisible(null);
-          showError('Reset link error: ' + hashErr);
-          return;
-        }
-
-        if (recoveryParamPresent && data?.session) {
-          enterRecoveryMode();
-        } else if (recoveryParamPresent && !data?.session) {
-          // Give Supabase a brief moment to parse implicit hash tokens
-          setTimeout(async function () {
-            const { data: retryData } = await authClient.auth.getSession();
-            if (retryData?.session) {
-              enterRecoveryMode();
-            } else {
-              setShellVisible(null);
-              showError('Reset link expire ya invalid ho sakta hai. Naya reset mail bhej kar try karein.');
-            }
-          }, 400);
-        } else {
-          setShellVisible(data?.session?.user || null);
-        }
-      });
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootstrapAuth);
+      } else {
+        bootstrapAuth();
+      }
     })();
   </script>
 
